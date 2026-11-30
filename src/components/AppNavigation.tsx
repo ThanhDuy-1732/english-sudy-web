@@ -21,6 +21,7 @@ const GROUPS: { title?: string; links: NavLink[] }[] = [
   { title: "Học", links: [
     { href: "/", label: "Từ mới" },
     { href: "/vocab/context", label: "Từ trong ngữ cảnh" },
+    { href: "/pronounce", label: "Phát âm" },
     { href: "/grammar", label: "Ngữ pháp" },
     { href: "/import", label: "Nhập từ" },
   ] },
