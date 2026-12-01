@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { logActivity } from "@/lib/sessions";
 import {
   MAX_TRANSLATE_CHARS,
@@ -22,6 +22,7 @@ import { MicButton } from "@/components/MicButton";
 import { PhotoTranslate } from "@/components/PhotoTranslate";
 import { useProvider } from "@/contexts/ProviderContext";
 import { useApiFetch } from "@/lib/useApiFetch";
+import { SUGGEST_LIMIT, applySuggestion, fetchEnglish, loadViList, suggestFromList, type Suggestion } from "@/lib/word-suggest";
 
 export default function TranslatePage() {
   // localStorage is read in effects only: server HTML renders the defaults, hydration then applies the stored pair.
@@ -38,6 +39,8 @@ export default function TranslatePage() {
   const [resultText, setResultText] = useState("");
   const [moreLoading, setMoreLoading] = useState(false);
   const [history, setHistory] = useState<HistoryEntry[]>([]);
+  const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
+  const textRef = useRef<HTMLTextAreaElement>(null);
   const { fetchWithProvider } = useApiFetch();
   // Photos need Gemini (the only provider that reads images); without its key the button is hidden.
   const canReadPhotos = useProvider().availableProviders.some((provider) => provider.id === "gemini");
@@ -46,6 +49,42 @@ export default function TranslatePage() {
     setPair(getTranslatePair());
     setHistory(getHistory());
   }, []);
+
+  // English source → Datamuse (the Vietnamese list when offline); Vietnamese or accented text → the Vietnamese list;
+  // "Tự nhận" with plain letters could be either, so both are mixed. zh/ja/ko have no list.
+  useEffect(() => {
+    const from = pair.from;
+    if (!text.trim() || from === "zh" || from === "ja" || from === "ko") {
+      setSuggestions([]);
+      return;
+    }
+    const controller = new AbortController();
+    const vi = () => loadViList().then((list) => suggestFromList(list, text));
+    const timer = setTimeout(async () => {
+      let found: Suggestion[];
+      try {
+        if (from === "en") found = await fetchEnglish(text, controller.signal).catch(vi);
+        else if (from === "vi" || /[^\x00-\x7f]/.test(text)) found = await vi();
+        else {
+          const [viWords, enWords] = await Promise.all([vi().catch(() => []), fetchEnglish(text, controller.signal).catch(() => [])]);
+          const mixed = [...viWords.slice(0, 3), ...enWords, ...viWords.slice(3)];
+          found = mixed.filter((item, index) => mixed.findIndex((other) => other.word === item.word) === index).slice(0, SUGGEST_LIMIT);
+        }
+      } catch {
+        found = [];
+      }
+      if (!controller.signal.aborted) setSuggestions(found);
+    }, 200);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [text, pair.from]);
+
+  function pickSuggestion(suggestion: Suggestion) {
+    setText(applySuggestion(text, suggestion));
+    textRef.current?.focus();
+  }
 
   const overLimit = text.length > MAX_TRANSLATE_CHARS;
 
@@ -198,6 +237,7 @@ export default function TranslatePage() {
       </section>
 
       <textarea
+        ref={textRef}
         aria-label="Nội dung cần dịch"
         value={text}
         onChange={(event) => setText(event.target.value)}
@@ -206,6 +246,15 @@ export default function TranslatePage() {
         className="field mb-2 w-full"
         placeholder="Nhập nội dung cần dịch…"
       />
+      {suggestions.length > 0 && (
+        <div role="group" aria-label="Gợi ý từ" className="mb-2 flex flex-wrap gap-2">
+          {suggestions.map((suggestion) => (
+            <button key={suggestion.word} type="button" onClick={() => pickSuggestion(suggestion)} className="chip font-en">
+              {suggestion.word}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="mb-4 flex items-center justify-between gap-2">
         <p className={`text-xs tabular-nums ${overLimit ? "text-margin" : "text-muted"}`}>{text.length}/1.000</p>
         <MicButton language={pair.from} onText={onSpoken} onError={setError} disabled={loading} />
