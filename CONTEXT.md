@@ -42,7 +42,7 @@ Next.js 15 App Router · React 19 · TypeScript · Tailwind CSS · Jest (jsdom) 
 | `/mistakes` | `src/app/mistakes/page.tsx` | Sổ lỗi hợp nhất (`unifiedMistakes`) — lọc theo skill/status, đổi status, resolve |
 | `/library` | `src/app/library/page.tsx` | Tìm kiếm xuyên từ vựng / lỗi / speaking / writing |
 | `/vocab/quiz` | `src/app/vocab/quiz/page.tsx` | Quiz điền từ trên từ đã học (`/api/generate-fillblank`); ghi session |
-| `/pronounce` | `src/app/pronounce/page.tsx` | "Phát âm": nhập từ/cụm từ tiếng Anh (≤200 ký tự), mỗi giọng một thẻ — 🇬🇧 Anh Anh (`en-GB`) và 🇺🇸 Anh Mỹ (`en-US`) — nút 🔊 Nghe (tốc độ theo cài đặt) và 🐢 đọc chậm (0.6); Enter đọc giọng Mỹ; qua `speakCode` (Web Speech, không gọi AI, chạy offline); máy thiếu giọng của một biến thể thì thẻ đó báo sẽ đọc bằng giọng tiếng Anh khác. Link ở nhóm Học |
+| `/pronounce` | `src/app/pronounce/page.tsx` | "Phát âm": nhập từ/cụm từ tiếng Anh (≤200 ký tự), mỗi giọng một thẻ — 🇬🇧 Anh Anh (`en-GB`) và 🇺🇸 Anh Mỹ (`en-US`) — nút 🔊 Nghe (tốc độ theo cài đặt) và 🐢 đọc chậm (0.6), ô chọn người đọc (mọi giọng của máy đúng mã `en-GB`/`en-US`, hiện khi có ≥2; mặc định giọng đầu tiên, lưu ở `pronounceVoices`); Enter đọc giọng Mỹ; qua `speakCode` (Web Speech, không gọi AI, chạy offline); máy thiếu giọng của một biến thể thì thẻ đó báo sẽ đọc bằng giọng tiếng Anh khác. Link ở nhóm Học |
 | `/vocab/context` | `src/app/vocab/context/page.tsx` | Luyện từ trong ngữ cảnh (story/dialogue/email/workplace) qua `/api/vocab/context`; chọn từ đã lưu hoặc tự nhập từ (`parseWordInput`, tối đa 20, chỉ dùng cho lần tạo) |
 | `/grammar/quiz` | `src/app/grammar/quiz/page.tsx` | Quiz ngữ pháp nhiều câu; ghi `grammarAttempts`, lỗi → `unifiedMistakes`, session; ưu tiên sub-rule yếu/bookmark. Sau khi chọn: nút ghi "✓ Đáp án đúng"/"✗ Bạn chọn", vùng `aria-live` báo "Đúng!"/"Sai. Đáp án đúng: …" kèm `explanation` của sub-rule (quiz từ vựng cũng có chữ + `aria-live`) |
 | `/speak/shadowing` | `src/app/speak/shadowing/page.tsx` | Nghe–nhắc lại: ghi âm → Whisper → lưu `SpeakingRecord` (mode `shadowing`); transcribe lỗi thì huỷ session, và session cũ luôn bị huỷ trước khi tạo session mới |
@@ -300,6 +300,7 @@ Key `examTagAccuracies` — `{tag, correct, total}[]`. `recordTagResult`, `getTa
 | `studyTime` | `Record<string, number>` | Daily study seconds — `{ "YYYY-MM-DD": seconds }` |
 | `grammarTopics` | `GrammarTopic[]` | User-generated grammar topics; `request` = câu người dùng gõ. `findGrammarTopicForRequest` khớp theo request/tên/id → `/grammar` chọn chủ đề sẵn có thay vì gọi AI lại |
 | `voiceSettings` | `VoiceSettings` | TTS settings |
+| `pronounceVoices` | `Record<"en-GB"\|"en-US", voiceURI>` | Người đọc đã chọn cho từng giọng ở `/pronounce` |
 | `preferredProvider` | `string` | Provider id (e.g. `"gemini"`) |
 | `disabledProviders` | `string[]` | Opt-out provider ids |
 | `examBank` | `Record<string, ExamItem[]>` | Cache đề exam, key = `"TOEIC:RC5:3"`. Max 30/key. `ExamRunner` (không có `topic`) dùng ngay item chưa làm (`takeUnseenBankItem`, so với `examAttempts`) rồi sinh nền 1 item bù; các part tải song song |
