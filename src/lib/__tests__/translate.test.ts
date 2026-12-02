@@ -147,6 +147,20 @@ test("conversation pair defaults to vi and en and is remembered", () => {
   expect(getConversationPair()).toEqual({ me: "vi", them: "ko" });
 });
 
+test("parseTranslation giữ câu ví dụ, bỏ nghĩa ví dụ khi không có câu", () => {
+  const parsed = parseTranslation({
+    detected: "vi",
+    vietnamese: "vô tri",
+    results: [
+      { tone: "casual", text: "mindless", reading: "/ˈmaɪndləs/", note: "", example: " It was a mindless game. ", exampleVi: "Trò chơi vô tri." },
+      { tone: "polite", text: "thoughtless", note: "", exampleVi: "lẻ loi" },
+    ],
+  });
+  expect(parsed?.results[0]).toMatchObject({ reading: "/ˈmaɪndləs/", example: "It was a mindless game.", exampleVi: "Trò chơi vô tri." });
+  expect(parsed?.results[1].example).toBeUndefined();
+  expect(parsed?.results[1].exampleVi).toBeUndefined();
+});
+
 test("sharedText lấy text, bỏ link, rồi tới title", () => {
   const q = (s: string) => new URLSearchParams(s);
   expect(sharedText(q("text=Good+morning+https%3A%2F%2Fa.com%2Fx"))).toBe("Good morning");

@@ -13,7 +13,7 @@ export interface LearnedWord {
   antonyms?: string[];
   // Language of the word; missing means English (words saved before multi-language)
   lang?: LearnLang;
-  reading?: string;            // pinyin / kana / romanization for zh, ja, ko
+  reading?: string;            // IPA for en, pinyin / kana / romanization for zh, ja, ko
   conceptId?: string;          // same meaning in other languages, generated together
   // FSRS memory state (src/lib/srs.ts)
   stability?: number;          // days until recall drops to 90%
@@ -61,6 +61,17 @@ export function saveLearnedWord(entry: LearnedWord): boolean {
     ...entry,
   });
   localStorage.setItem(KEY, JSON.stringify([...words, withDefaults]));
+  return true;
+}
+
+/** Merges `patch` into a saved word (e.g. a transcription fetched later); false when the word is gone. */
+export function updateLearnedWord(lang: LearnLang, word: string, patch: Partial<LearnedWord>): boolean {
+  const words = getLearnedWords();
+  const key = wordKey(lang, word);
+  const index = words.findIndex((w) => wordKey(langOf(w), w.word) === key);
+  if (index < 0) return false;
+  words[index] = touch({ ...words[index], ...patch });
+  localStorage.setItem(KEY, JSON.stringify(words));
   return true;
 }
 

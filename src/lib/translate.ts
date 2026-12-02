@@ -32,8 +32,10 @@ export const TONES: { tone: Tone; label: string }[] = [
 export interface TranslationResult {
   tone: Tone;
   text: string;
-  reading?: string;
+  reading?: string; // IPA for English, pinyin / kana / romanization for zh, ja, ko
   note: string;
+  example?: string; // only for a single word or short phrase
+  exampleVi?: string;
 }
 
 export interface Translation {
@@ -59,7 +61,7 @@ export function parseTranslation(raw: unknown): Translation | null {
   const byTone = new Map<Tone, TranslationResult>();
   for (const item of results) {
     if (!item || typeof item !== "object") continue;
-    const { tone, text, reading, note } = item as Record<string, unknown>;
+    const { tone, text, reading, note, example, exampleVi } = item as Record<string, unknown>;
     if (typeof tone !== "string" || !TONE_INDEX.has(tone as Tone)) continue;
     if (typeof text !== "string" || text.trim() === "") continue;
     const key = tone as Tone;
@@ -69,6 +71,10 @@ export function parseTranslation(raw: unknown): Translation | null {
       text: text.trim(),
       ...(typeof reading === "string" && reading.trim() !== "" ? { reading: reading.trim() } : {}),
       note: typeof note === "string" ? note : "",
+      ...(typeof example === "string" && example.trim() !== "" ? { example: example.trim() } : {}),
+      ...(typeof example === "string" && example.trim() !== "" && typeof exampleVi === "string" && exampleVi.trim() !== ""
+        ? { exampleVi: exampleVi.trim() }
+        : {}),
     });
   }
 

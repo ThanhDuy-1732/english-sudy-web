@@ -5,6 +5,11 @@ import Segmented from "@/components/Segmented";
 import { LANG_INFO, LEARN_LANGS, languagePhrase, type LearnLang } from "@/lib/languages";
 import { speakCode } from "@/lib/speech-voice";
 import { useVoiceSettings } from "@/lib/useVoiceSettings";
+import { useApiFetch } from "@/lib/useApiFetch";
+
+type Phonetic = { uk?: string; us?: string; reading?: string };
+// Which transcription each accent card shows; zh/ja/ko show one reading above the cards.
+const IPA_OF: Record<string, "uk" | "us"> = { "en-GB": "uk", "en-US": "us" };
 
 // ponytail: device voices via Web Speech; add real recordings (e.g. a dictionary API + IPA) if voices sound off.
 // The first accent is what Enter reads. zh-TW is Taiwan Mandarin, never zh-HK (Cantonese).
@@ -38,6 +43,9 @@ export default function PronouncePage() {
   const [speaking, setSpeaking] = useState<string | null>(null);
   const [chosen, setChosen] = useState<Record<string, string>>({});
   const { settings } = useVoiceSettings();
+  const { fetchWithProvider } = useApiFetch();
+  // Keyed by lang:text so retyping a word costs no new AI call; null = failed.
+  const [phonetics, setPhonetics] = useState<Record<string, Phonetic | null | "loading">>({});
 
   useEffect(() => {
     const synth = window.speechSynthesis;
@@ -52,6 +60,21 @@ export default function PronouncePage() {
   }, []);
 
   const text = word.trim();
+  const phonKey = `${lang}:${text}`;
+  const phonetic = phonetics[phonKey];
+
+  async function loadPhonetic() {
+    if (!text || phonetics[phonKey] !== undefined) return;
+    const key = phonKey;
+    setPhonetics((current) => ({ ...current, [key]: "loading" }));
+    let value: Phonetic | null = null;
+    try {
+      const res = await fetchWithProvider("/api/pronounce", { text, lang }, undefined, { auto: true });
+      if (res.ok) value = await res.json();
+    } catch {}
+    setPhonetics((current) => ({ ...current, [key]: value }));
+  }
+
   const voicesOf = (code: string) => voices.filter((voice) => norm(voice.lang) === norm(code));
 
   function choose(code: string, voiceURI: string) {
@@ -62,6 +85,7 @@ export default function PronouncePage() {
 
   function speak(code: string, slow = false) {
     if (!text) return;
+    void loadPhonetic();
     speakCode(
       text,
       code,
@@ -74,7 +98,7 @@ export default function PronouncePage() {
   return (
     <main className="page">
       <h1 className="page-title mb-2">Phát âm</h1>
-      <p className="mb-4 text-sm text-muted">Nhập từ hoặc cụm từ {languagePhrase(lang)}, chọn người đọc và nghe.</p>
+      <p className="mb-4 text-sm text-muted">Nhập từ hoặc cụm từ {languagePhrase(lang)}, chọn người đọc và nghe. Phiên âm hiện khi bạn bấm nghe.</p>
       <div className="mb-4">
         <Segmented label="Ngôn ngữ" options={LANG_OPTIONS} value={lang} onChange={setLang} />
       </div>
@@ -100,6 +124,15 @@ export default function PronouncePage() {
         />
       </form>
 
+      {phonetic === "loading" && <p className="mb-4 text-sm text-muted">Đang lấy phiên âm…</p>}
+      {phonetic === null && <p className="mb-4 text-sm text-muted">Không lấy được phiên âm lúc này.</p>}
+      {phonetic && phonetic !== "loading" && phonetic.reading && (
+        <p className="mb-4 text-lg">
+          <span className="text-sm text-muted">Phiên âm: </span>
+          {phonetic.reading}
+        </p>
+      )}
+
       <ul className="flex flex-col gap-3">
         {ACCENTS[lang].map(({ code, label, flag }) => {
           // No exact voice: the browser falls back to another voice (or stays silent), so say so.
@@ -111,7 +144,11 @@ export default function PronouncePage() {
                 <span aria-hidden className="text-2xl">{flag}</span>
                 <span className="flex-1">
                   <span className="block font-semibold">{label}</span>
-                  <span className="block text-xs text-muted">{code}</span>
+                  {phonetic && phonetic !== "loading" && IPA_OF[code] && phonetic[IPA_OF[code]] ? (
+                    <span className="block font-en text-base text-ink">{phonetic[IPA_OF[code]]}</span>
+                  ) : (
+                    <span className="block text-xs text-muted">{code}</span>
+                  )}
                 </span>
                 <button
                   type="button"

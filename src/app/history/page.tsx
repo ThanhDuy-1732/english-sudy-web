@@ -11,8 +11,12 @@ import { LANG_INFO, LEARN_LANGS, langOf, type LearnLang } from "@/lib/languages"
 import {
   deleteLearnedWord,
   getLearnedWords,
+  updateLearnedWord,
   type LearnedWord,
 } from "@/lib/storage";
+import { speakCode } from "@/lib/speech-voice";
+import { useVoiceSettings } from "@/lib/useVoiceSettings";
+import { useApiFetch } from "@/lib/useApiFetch";
 
 export default function HistoryPage() {
   const [words, setWords] = useState<LearnedWord[]>([]);
@@ -20,6 +24,8 @@ export default function HistoryPage() {
   const [masteryFilter, setMasteryFilter] = useState<"all" | "weak">("all");
   const [langFilter, setLangFilter] = useState<"all" | LearnLang>("all");
   const [now, setNow] = useState(0);
+  const { settings } = useVoiceSettings();
+  const { fetchWithProvider } = useApiFetch();
 
   useEffect(() => {
     setWords(getLearnedWords());
@@ -34,6 +40,21 @@ export default function HistoryPage() {
     if (filter !== "Tất cả" && !nextWords.some((entry) => entry.topic === filter)) {
       setFilter("Tất cả");
     }
+  }
+
+  // Words saved without a transcription (older or AI-generated ones) get it on first listen, then keep it.
+  async function listen(entry: LearnedWord) {
+    const lang = langOf(entry);
+    speakCode(entry.word, LANG_INFO[lang].voice, settings);
+    if (entry.reading) return;
+    try {
+      const res = await fetchWithProvider("/api/pronounce", { text: entry.word, lang }, undefined, { auto: true });
+      if (!res.ok) return;
+      const { uk, us, reading } = (await res.json()) as { uk?: string; us?: string; reading?: string };
+      const value = reading ?? (uk && us && uk !== us ? `UK ${uk} · US ${us}` : uk ?? us);
+      if (!value || !updateLearnedWord(lang, entry.word, { reading: value })) return;
+      setWords((current) => current.map((w) => (w.word === entry.word && langOf(w) === lang ? { ...w, reading: value } : w)));
+    } catch {}
   }
 
   const topics = ["Tất cả", ...Array.from(new Set(words.map((word) => word.topic)))];
@@ -104,15 +125,23 @@ export default function HistoryPage() {
                   <p className="break-words [overflow-wrap:anywhere]">
                     {langOf(entry) !== "en" && <span className="mr-1.5 text-xs font-semibold text-muted">{LANG_INFO[langOf(entry)].short}</span>}
                     <span lang={LANG_INFO[langOf(entry)].htmlLang} className={`${langOf(entry) === "en" ? "font-en" : "font-sans"} text-lg font-semibold text-ink`}>{entry.word}</span>{" "}
-                    {entry.reading && <span className="mr-1 text-sm text-muted">{entry.reading}</span>}
+                    {entry.reading && <span className={`mr-1 text-sm text-muted ${langOf(entry) === "en" ? "font-en" : ""}`}>{entry.reading}</span>}
                     <span className="text-muted">- {entry.meaning}</span>
                   </p>
-                  <p lang={LANG_INFO[langOf(entry)].htmlLang} className={`mt-1 break-words ${langOf(entry) === "en" ? "font-en italic" : "font-sans"} text-sm text-ink/80 [overflow-wrap:anywhere]`}>{entry.example}</p>
+                  {entry.example && <p lang={LANG_INFO[langOf(entry)].htmlLang} className={`mt-1 break-words ${langOf(entry) === "en" ? "font-en italic" : "font-sans"} text-sm text-ink/80 [overflow-wrap:anywhere]`}>{entry.example}</p>}
                   <p className="mt-1.5 flex flex-wrap items-center gap-2 break-words text-xs text-muted [overflow-wrap:anywhere]">
                     {due && <span className="rounded-full bg-marker px-2 py-0.5 font-semibold text-deep">Cần tưới</span>}
                     {topicLabel(entry.topic)} · {new Date(entry.learnedAt).toLocaleDateString("vi-VN")}
                   </p>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => listen(entry)}
+                  aria-label={`Nghe ${entry.word}`}
+                  className="inline-flex min-h-11 shrink-0 items-center rounded-full px-3 text-sm transition-colors hover:bg-primary-soft"
+                >
+                  🔊
+                </button>
                 <button
                   type="button"
                   onClick={() => handleDelete(entry.word, langOf(entry))}

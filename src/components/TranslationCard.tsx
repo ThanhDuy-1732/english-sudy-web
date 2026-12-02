@@ -39,7 +39,7 @@ export function TranslationCard({
       added = saveLearnedWord({
         word: result.text,
         meaning: vietnamese,
-        example: "",
+        example: result.example ?? "",
         topic: "Dịch",
         learnedAt: new Date().toISOString(),
         lang: isLearnLang(to) ? to : undefined,
@@ -69,6 +69,14 @@ export function TranslationCard({
         {result.text}
       </p>
       {result.reading && <p className="mt-1 text-sm text-muted">{result.reading}</p>}
+      {result.example && (
+        <p className="mt-2 text-sm leading-relaxed">
+          <span lang={info.htmlLang} className={to === "en" ? "font-en italic text-ink/80" : "font-sans text-ink/80"}>
+            {result.example}
+          </span>
+          {result.exampleVi && <span className="block text-muted">{result.exampleVi}</span>}
+        </p>
+      )}
       <p className="mt-2 text-sm leading-relaxed text-muted">{result.note}</p>
 
       <div className="mt-4 flex flex-wrap items-center gap-2">

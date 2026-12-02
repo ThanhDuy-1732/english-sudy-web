@@ -24,6 +24,8 @@ const ResponseSchema = z.object({
         text: z.string(),
         reading: z.string().optional(),
         note: z.string().optional(),
+        example: z.string().optional(),
+        exampleVi: z.string().optional(),
       })
     )
     .min(1),
@@ -70,7 +72,9 @@ function buildPrompt(text: string, from: TranslateLang | "auto", to: TranslateLa
         ? 'For "reading": kana.'
         : to === "ko"
           ? 'For "reading": Revised Romanization.'
-          : 'Omit "reading".';
+          : to === "en"
+            ? 'For "reading": the IPA transcription between slashes, e.g. "/ˈmaɪndləs/".'
+            : 'Omit "reading".';
 
   return `You are a translator helping a Vietnamese learner.
 ${task}
@@ -88,13 +92,15 @@ ${
 If the text is a single word or a short phrase, not a full sentence, translate it as a word or phrase, like a dictionary would:
 keep its part of speech, never add a subject or verb to turn it into a sentence (e.g. "vô tri" → "mindless", not "I am not knowledgeable.").
 For each tone, pick the word or phrase that register would use (slang for casual, the plain word for polite, the formal word for formal).
+Only for a single word or short phrase, add to each result "example": one short natural sentence in ${target} that uses that exact word,
+and "exampleVi": its Vietnamese meaning. For a full sentence, omit both.
 
 Make each natural for the target culture: use honorifics and register correctly for Japanese and Korean, and the 您 vs 你 distinction for Chinese.
 ${reading}
 Each result gets a "note": one sentence in Vietnamese explaining when to use that tone.
 Also return "vietnamese": the meaning of the source text in Vietnamese (the text itself if it is already Vietnamese).
 Return ONLY JSON, no explanation:
-{"detected": "source language code (vi, en, zh, ja or ko)", "vietnamese": "...", "results": [{"tone": "${tone ?? "casual"}", "text": "<${target}>", "reading": "...", "note": "..."}${tone ? "" : ", …"}]}
+{"detected": "source language code (vi, en, zh, ja or ko)", "vietnamese": "...", "results": [{"tone": "${tone ?? "casual"}", "text": "<${target}>", "reading": "...", "note": "...", "example": "...", "exampleVi": "..."}${tone ? "" : ", …"}]}
 
 Text:
 """
