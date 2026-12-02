@@ -6,6 +6,8 @@ import { LANG_INFO, LEARN_LANGS, languagePhrase, type LearnLang } from "@/lib/la
 import { speakCode } from "@/lib/speech-voice";
 import { useVoiceSettings } from "@/lib/useVoiceSettings";
 import { useApiFetch } from "@/lib/useApiFetch";
+import { MicButton } from "@/components/MicButton";
+import { checkPronunciation, type CheckedPart } from "@/lib/pronounce-check";
 
 type Phonetic = { uk?: string; us?: string; reading?: string };
 // Which transcription each accent card shows; zh/ja/ko show one reading above the cards.
@@ -46,6 +48,8 @@ export default function PronouncePage() {
   const { fetchWithProvider } = useApiFetch();
   // Keyed by lang:text so retyping a word costs no new AI call; null = failed.
   const [phonetics, setPhonetics] = useState<Record<string, Phonetic | null | "loading">>({});
+  // The last try, for the word it was made on; typing another word hides it.
+  const [attempt, setAttempt] = useState<{ key: string; heard: string; parts: CheckedPart[]; allOk: boolean } | { key: string; error: string } | null>(null);
 
   useEffect(() => {
     const synth = window.speechSynthesis;
@@ -62,6 +66,7 @@ export default function PronouncePage() {
   const text = word.trim();
   const phonKey = `${lang}:${text}`;
   const phonetic = phonetics[phonKey];
+  const shownAttempt = attempt?.key === phonKey ? attempt : null;
 
   async function loadPhonetic() {
     if (!text || phonetics[phonKey] !== undefined) return;
@@ -123,6 +128,36 @@ export default function PronouncePage() {
           className={`field mb-4 w-full text-lg ${lang === "en" ? "font-en" : "font-sans"}`}
         />
       </form>
+
+      <div className="mb-4 flex items-center gap-3">
+        <MicButton
+          language={lang}
+          disabled={!text}
+          label="Đọc thử"
+          className="btn btn-secondary"
+          onText={(heard) => setAttempt({ key: phonKey, heard, ...checkPronunciation(text, heard, lang) })}
+          onError={(error) => setAttempt({ key: phonKey, error })}
+        />
+        <span className="text-sm text-muted">Bấm 🎙, đọc từ rồi bấm dừng để máy nghe thử.</span>
+      </div>
+      <div aria-live="polite">
+        {shownAttempt && "error" in shownAttempt && <p role="alert" className="mb-4 text-sm text-margin">{shownAttempt.error}</p>}
+        {shownAttempt && "heard" in shownAttempt && (
+          <div className="postcard mb-4 px-4 py-3">
+            <p className="mb-1 font-semibold">{shownAttempt.allOk ? "✓ Máy nghe đúng từ bạn đọc." : "✗ Máy nghe chưa ra đúng từ."}</p>
+            <p className="mb-1 flex flex-wrap gap-x-2 text-lg" lang={LANG_INFO[lang].htmlLang}>
+              {shownAttempt.parts.map((part, index) => (
+                <span key={index} className={part.ok ? "text-ink" : "text-margin underline"}>
+                  {part.ok ? "✓" : "✗"} {part.text}
+                </span>
+              ))}
+            </p>
+            <p className="text-sm text-muted">
+              Máy nghe được: <span lang={LANG_INFO[lang].htmlLang}>{shownAttempt.heard}</span>
+            </p>
+          </div>
+        )}
+      </div>
 
       {phonetic === "loading" && <p className="mb-4 text-sm text-muted">Đang lấy phiên âm…</p>}
       {phonetic === null && <p className="mb-4 text-sm text-muted">Không lấy được phiên âm lúc này.</p>}
