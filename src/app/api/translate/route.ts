@@ -157,7 +157,8 @@ export async function POST(req: NextRequest) {
     if (!parsed || wrongScript(to as TranslateLang, parsed.results)) return failed();
     // Only auto-detect can land on the target; a chosen source wins (学生 is the same in zh and ja).
     if (from === "auto" && parsed.detected === to) {
-      return NextResponse.json({ error: "Ngôn ngữ nguồn và đích giống nhau." }, { status: 400 });
+      // `detected` lets the page retry into another language instead of stopping.
+      return NextResponse.json({ error: "Ngôn ngữ nguồn và đích giống nhau.", detected: parsed.detected }, { status: 400 });
     }
     return NextResponse.json(parsed, { headers: { "X-Provider-Used": providerUsed } });
   } catch (error) {

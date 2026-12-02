@@ -150,6 +150,15 @@ export function addHistory(entry: HistoryEntry): void {
 
 export const MAX_TRANSLATE_CHARS = 1000;
 
+/**
+ * Text another app shared into /translate (manifest share_target). Apps put the selection in `text` or `title`
+ * and often append the page link; links alone are not worth translating, so they are dropped.
+ */
+export function sharedText(params: URLSearchParams): string {
+  const strip = (value: string | null) => (value ?? "").replace(/https?:\/\/\S+/g, "").trim();
+  return strip(params.get("text")) || strip(params.get("title"));
+}
+
 const WHISPER_NAMES: Record<string, TranslateLang> = {
   vietnamese: "vi",
   english: "en",

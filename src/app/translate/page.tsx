@@ -12,6 +12,7 @@ import {
   getHistory,
   getTranslatePair,
   setTranslatePair,
+  sharedText,
   type HistoryEntry,
   type TranslateLang,
   type TranslatePair,
@@ -46,8 +47,17 @@ export default function TranslatePage() {
   const canReadPhotos = useProvider().availableProviders.some((provider) => provider.id === "gemini");
 
   useEffect(() => {
-    setPair(getTranslatePair());
+    const stored = getTranslatePair();
+    setPair(stored);
     setHistory(getHistory());
+    // Opened from the phone's share sheet: translate what was shared, then drop the query so a reload doesn't repeat it.
+    const shared = sharedText(new URLSearchParams(window.location.search));
+    if (window.location.search) window.history.replaceState(null, "", window.location.pathname);
+    if (shared) {
+      setText(shared);
+      void translateText(shared, stored);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once on mount
   }, []);
 
   // English source → Datamuse (the Vietnamese list when offline); Vietnamese or accented text → the Vietnamese list;
@@ -93,7 +103,7 @@ export default function TranslatePage() {
     setPair({ from: pair.to, to: pair.from });
   }
 
-  type Fetched = { error: string } | { data: { detected: TranslateLang; vietnamese: string; results: TranslationResult[] } };
+  type Fetched = { error: string; detected?: TranslateLang } | { data: { detected: TranslateLang; vietnamese: string; results: TranslationResult[] } };
 
   // The server picks the provider (translation prefers the fastest one) and leaves the learner's choice alone.
   async function fetchTranslation(value: string, from: TranslatePair["from"], to: TranslateLang, tone?: "polite"): Promise<Fetched> {
@@ -106,7 +116,7 @@ export default function TranslatePage() {
         vietnamese?: string;
         results?: TranslationResult[];
       };
-      if (!res.ok || !data.results || !data.detected) return { error: data.error ?? generic };
+      if (!res.ok || !data.results || !data.detected) return { error: data.error ?? generic, detected: data.detected };
       return { data: { detected: data.detected, vietnamese: data.vietnamese ?? "", results: data.results } };
     } catch {
       return { error: generic };
@@ -133,7 +143,7 @@ export default function TranslatePage() {
   }
 
   // Only the polite tone first (~2 s); casual and formal take ~2x longer and most phrases never need them.
-  async function translateText(value: string) {
+  async function translateText(value: string, used: TranslatePair = pair) {
     if (!value.trim() || loading) return;
     if (value.length > MAX_TRANSLATE_CHARS) {
       setError("Tối đa 1.000 ký tự.");
@@ -141,9 +151,16 @@ export default function TranslatePage() {
     }
     setLoading(true);
     setError(null);
-    const fetched = await fetchTranslation(value, pair.from, pair.to, "polite");
+    let fetched = await fetchTranslation(value, used.from, used.to, "polite");
+    // "Tự nhận" found the text is already in the target language (English shared into auto → en): translate it
+    // into Vietnamese instead, or into English when the text is Vietnamese.
+    if ("error" in fetched && used.from === "auto" && fetched.detected === used.to) {
+      used = { from: "auto", to: used.to === "vi" ? "en" : "vi" };
+      setPair(used);
+      fetched = await fetchTranslation(value, used.from, used.to, "polite");
+    }
     if ("error" in fetched) setError(fetched.error);
-    else showTranslation(value, pair, fetched.data);
+    else showTranslation(value, used, fetched.data);
     setLoading(false);
   }
 

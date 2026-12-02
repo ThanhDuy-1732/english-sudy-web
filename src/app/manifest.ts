@@ -13,6 +13,12 @@ export default function manifest(): MetadataRoute.Manifest {
     theme_color: "#0e1f19",
     lang: "vi",
     categories: ["education", "productivity"],
+    // Shows the app in the phone's share sheet; /translate reads these params (sharedText).
+    share_target: {
+      action: "/translate",
+      method: "GET",
+      params: { title: "title", text: "text", url: "url" },
+    },
     icons: [
       {
         src: "/icons/icon-192.png",

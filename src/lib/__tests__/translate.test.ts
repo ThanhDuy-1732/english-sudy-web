@@ -3,6 +3,7 @@ import {
   setConversationPair,
   parseImageTranslation,
   whisperLang,
+  sharedText,
   TONES,
   TRANSLATE_INFO,
   TRANSLATE_LANGS,
@@ -144,4 +145,13 @@ test("conversation pair defaults to vi and en and is remembered", () => {
   expect(getConversationPair()).toEqual({ me: "vi", them: "ko" });
   localStorage.setItem("conversationPair", JSON.stringify({ me: "fr", them: "ko" }));
   expect(getConversationPair()).toEqual({ me: "vi", them: "ko" });
+});
+
+test("sharedText lấy text, bỏ link, rồi tới title", () => {
+  const q = (s: string) => new URLSearchParams(s);
+  expect(sharedText(q("text=Good+morning+https%3A%2F%2Fa.com%2Fx"))).toBe("Good morning");
+  expect(sharedText(q("title=Hello&url=https%3A%2F%2Fa.com"))).toBe("Hello");
+  expect(sharedText(q("text=https%3A%2F%2Fa.com&title=T%C3%ADtle"))).toBe("Títle");
+  expect(sharedText(q("url=https%3A%2F%2Fa.com"))).toBe("");
+  expect(sharedText(q(""))).toBe("");
 });

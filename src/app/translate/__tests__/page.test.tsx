@@ -246,3 +246,39 @@ test("dictation over 1000 characters says why it is not translated", async () =>
   expect(await screen.findByRole("alert")).toHaveTextContent("Tối đa 1.000 ký tự.");
   expect(global.fetch).not.toHaveBeenCalled();
 });
+
+test("mở từ menu Chia sẻ thì tự dịch đoạn được chia sẻ và xoá query", async () => {
+  mockFetch({ ...TRANSLATION, results: [TRANSLATION.results[1]] });
+  localStorage.setItem("translatePair", JSON.stringify({ from: "vi", to: "zh" }));
+  window.history.pushState(null, "", "/translate?text=Xin+ch%C3%A0o+https%3A%2F%2Fa.com");
+
+  render(<TranslatePage />);
+
+  expect(await screen.findByText("您好，我想订两个人的位子。")).toBeInTheDocument();
+  expect(screen.getByLabelText("Nội dung cần dịch")).toHaveValue("Xin chào");
+  const body = JSON.parse((global.fetch as jest.Mock).mock.calls[0][1].body as string);
+  expect(body).toEqual({ text: "Xin chào", from: "vi", to: "zh", tone: "polite" });
+  expect(window.location.search).toBe("");
+});
+
+test("Tự nhận ra câu đã đúng ngôn ngữ đích thì dịch sang tiếng Việt", async () => {
+  global.fetch = jest
+    .fn()
+    .mockResolvedValueOnce({ ok: false, status: 400, json: async () => ({ error: "Ngôn ngữ nguồn và đích giống nhau.", detected: "en" }) })
+    .mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: async () => ({ detected: "en", vietnamese: "Chào buổi sáng", results: [{ tone: "polite", text: "Chào buổi sáng", note: "" }] }),
+    }) as unknown as typeof fetch;
+  localStorage.setItem("translatePair", JSON.stringify({ from: "auto", to: "en" }));
+
+  render(<TranslatePage />);
+  type("Good morning");
+  fireEvent.click(screen.getByRole("button", { name: "Dịch" }));
+
+  expect(await screen.findAllByText("Chào buổi sáng")).not.toHaveLength(0);
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  const second = JSON.parse((global.fetch as jest.Mock).mock.calls[1][1].body as string);
+  expect(second).toEqual({ text: "Good morning", from: "auto", to: "vi", tone: "polite" });
+  expect(JSON.parse(localStorage.getItem("translatePair")!)).toEqual({ from: "auto", to: "vi" });
+});

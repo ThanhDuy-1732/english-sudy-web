@@ -66,7 +66,7 @@ test("ngôn ngữ nhận diện trùng đích (auto) → 400", async () => {
   const res = await post({ text: "Xin chào", from: "auto", to: "vi" });
 
   expect(res.status).toBe(400);
-  await expect(res.json()).resolves.toEqual({ error: "Ngôn ngữ nguồn và đích giống nhau." });
+  await expect(res.json()).resolves.toEqual({ error: "Ngôn ngữ nguồn và đích giống nhau.", detected: "vi" });
 });
 
 test("1001 ký tự → 400, 1000 ký tự vẫn dịch được", async () => {
