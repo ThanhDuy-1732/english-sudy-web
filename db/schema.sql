@@ -19,3 +19,12 @@ CREATE TABLE IF NOT EXISTS unlock_attempts (
   fails integer NOT NULL,
   since timestamptz NOT NULL DEFAULT now()
 );
+
+-- Encrypted copies of one learner's data for /api/sync. id = hash of the sync code (the code itself never reaches the server).
+CREATE TABLE IF NOT EXISTS sync_copies (
+  id text NOT NULL,
+  version integer NOT NULL,
+  data text NOT NULL,
+  at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (id, version)
+);

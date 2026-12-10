@@ -9,6 +9,7 @@ import VoiceSettingsTab from "@/components/VoiceSettingsTab";
 import { useProvider } from "@/contexts/ProviderContext";
 import { getProfile, saveProfile, type LearningProfile, type LearningGoal } from "@/lib/profile";
 import { clearAllAudio, getAudioCount } from "@/lib/speech/audio-store";
+import SyncPanel from "@/components/SyncPanel";
 import { LOCAL_STORAGE_LIMIT, clearAllData, downloadBackup, exportData, importData, mergeData, storageUsage } from "@/lib/data-transfer";
 
 const ALL_PROVIDERS = [
@@ -267,10 +268,12 @@ export default function SettingsPage() {
       {activeTab === "data" && (
         <div>
           <p className="mb-6 text-sm leading-6 text-muted">
-            Dữ liệu học chỉ nằm trong trình duyệt này. Xoá dữ liệu trình duyệt hay đổi máy là mất, nên hãy xuất file sao lưu thường xuyên.
+            Dữ liệu học nằm trong trình duyệt này. Xoá dữ liệu trình duyệt hay đổi máy là mất, nên hãy bật đồng bộ hoặc xuất file sao lưu thường xuyên.
           </p>
 
           <div className="panel divide-y divide-rule">
+            <SyncPanel />
+
             <section className="p-5 sm:p-6">
               <h2 className="section-title">Xuất dữ liệu</h2>
               <p className="mt-1 text-sm text-muted">Tải toàn bộ từ vựng, lỗi sai, đề thi, bài nói, bài viết và cài đặt thành một file JSON.</p>

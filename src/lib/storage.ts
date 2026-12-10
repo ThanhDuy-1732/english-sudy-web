@@ -1,3 +1,4 @@
+import { recordDeletion } from "./deletions";
 import { langOf, type LearnLang } from "./languages";
 export interface LearnedWord {
   word: string;
@@ -80,6 +81,7 @@ export function deleteLearnedWord(word: string, lang: LearnLang = "en"): void {
   const key = wordKey(lang, word);
   const words = getLearnedWords().filter((entry) => wordKey(langOf(entry), entry.word) !== key);
   localStorage.setItem(KEY, JSON.stringify(words));
+  recordDeletion(KEY, key);
 }
 
 /**

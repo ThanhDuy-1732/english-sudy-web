@@ -1,3 +1,5 @@
+import { recordDeletion } from "./deletions";
+
 const KEY = "customTopics";
 
 export function getCustomTopics(): string[] {
@@ -14,10 +16,12 @@ export function saveCustomTopic(topic: string) {
   const existing = getCustomTopics();
   if (existing.some((item) => item.toLowerCase() === trimmed.toLowerCase())) return;
   localStorage.setItem(KEY, JSON.stringify([...existing, trimmed]));
+  recordDeletion(KEY, trimmed, false);
 }
 
 export function deleteCustomTopic(topic: string) {
   if (typeof window === "undefined") return;
   const existing = getCustomTopics().filter((item) => item !== topic);
   localStorage.setItem(KEY, JSON.stringify(existing));
+  recordDeletion(KEY, topic);
 }

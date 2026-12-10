@@ -7,6 +7,7 @@ import { TimerContextProvider } from "@/contexts/TimerContext";
 import { FirebaseInitializer } from "@/components/FirebaseInitializer";
 import AppNavigation from "@/components/AppNavigation";
 import BackupReminder from "@/components/BackupReminder";
+import AutoSync from "@/components/AutoSync";
 import StudyReminder from "@/components/StudyReminder";
 import DataRetention from "@/components/DataRetention";
 import UsageTracker from "@/components/UsageTracker";
@@ -68,7 +69,7 @@ export default function RootLayout({
             <TimerContextProvider>
               <div className="flex min-h-svh min-w-0 flex-col lg:flex-row">
                 <AppNavigation />
-                <div className="app-content min-w-0 flex-1"><WordJobStripConnected /><StudyReminder /><BackupReminder />{children}<ServiceWorkerRegistration /></div>
+                <div className="app-content min-w-0 flex-1"><WordJobStripConnected /><AutoSync /><StudyReminder /><BackupReminder />{children}<ServiceWorkerRegistration /></div>
               </div>
               <FirebaseInitializer />
               <DataRetention />

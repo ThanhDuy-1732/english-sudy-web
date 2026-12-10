@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { LAST_BACKUP_KEY, downloadBackup, exportData, needsBackup } from "@/lib/data-transfer";
+import { getSyncCode, getSyncState } from "@/lib/sync";
 
 const SNOOZE_KEY = "backupReminderSnoozedUntil";
 
@@ -11,6 +12,8 @@ export default function BackupReminder() {
 
   useEffect(() => {
     try {
+      // A working sync already keeps a copy elsewhere.
+      if (getSyncCode() && !getSyncState()?.error) return;
       const snoozedUntil = Date.parse(localStorage.getItem(SNOOZE_KEY) ?? "");
       if (!Number.isNaN(snoozedUntil) && snoozedUntil > Date.now()) return;
       if (needsBackup()) setLastBackup(localStorage.getItem(LAST_BACKUP_KEY));

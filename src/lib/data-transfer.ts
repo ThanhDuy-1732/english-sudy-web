@@ -1,11 +1,13 @@
 // src/lib/data-transfer.ts
 // localStorage là nguồn dữ liệu duy nhất; file JSON chỉ dùng để backup / chuyển máy.
 
+import { DELETIONS_KEY, getDeletions, recordDeletion } from "./deletions";
+
 export const BACKUP_APP = "english-study";
 export const BACKUP_VERSION = 1;
 
 // Runtime-only keys that must never leave the device.
-const EXCLUDED_KEYS = new Set(["syncKey", "syncFailedQueue", "backupReminderSnoozedUntil", "retentionRanOn", "studyReminderSnoozedOn", "wordJob"]);
+const EXCLUDED_KEYS = new Set(["syncKey", "syncFailedQueue", "backupReminderSnoozedUntil", "retentionRanOn", "studyReminderSnoozedOn", "wordJob", "syncCode", "syncState"]);
 
 export interface BackupFile {
   app: string;
@@ -80,6 +82,7 @@ export function importData(json: string): { imported: number; skipped: number } 
     localStorage.setItem(key, value);
     imported++;
   }
+  settleDeletions("restore");
 
   return { imported, skipped };
 }
@@ -88,13 +91,13 @@ export function importData(json: string): { imported: number; skipped: number } 
  * Merge import: combine a backup with what is already on this device instead of replacing whole keys.
  * Lists of records are merged item by item (identity below, newer timestamp wins, ties keep the local copy);
  * settings and caches keep the local value and only fill in what is missing.
- * ponytail: deletions are not tracked (no tombstones), so a word deleted here but present in the file comes back.
+ * Deleted items: a file is an explicit restore, so what it contains comes back; a sync honours deletions (deletions.ts).
  */
 type Item = Record<string, unknown>;
 
 const IDENTITY: Record<string, (item: Item) => string> = {
   // Language plus word: entries without lang come from before multi-language and are English.
-  learnedWords: (x) => `${x.lang ?? "en"}:${String(x.word)}`,
+  learnedWords: (x) => `${x.lang ?? "en"}:${String(x.word).trim().toLowerCase()}`,
   wordBank: (x) => `${x.lang ?? "en"}:${String(x.word).trim().toLowerCase()}`,
   dailyChallenge: (x) => String(x.date),
   reportedQuestions: (x) => String(x.questionId),
@@ -104,7 +107,7 @@ const IDENTITY: Record<string, (item: Item) => string> = {
 };
 
 // Stored newest-first by their owners; keep that order after merging.
-const NEWEST_FIRST = new Set(["learningSessions", "examAttempts", "speakingSessions", "writingSubmissions"]);
+const NEWEST_FIRST = new Set(["learningSessions", "examAttempts", "speakingSessions", "writingSubmissions", "unifiedMistakes"]);
 // ISO timestamps where the later value is the right one.
 const LATEST_WINS = new Set(["lastSpeakingAt", "lastWritingAt", "lastBackupAt"]);
 
@@ -140,6 +143,33 @@ function mergeList(key: string, local: unknown[], incoming: unknown[]): unknown[
   return NEWEST_FIRST.has(key) ? result.sort((a, b) => stamp(b as Item) - stamp(a as Item)) : result;
 }
 
+const idOf = (key: string, item: unknown) => (isRecord(item) ? (IDENTITY[key]?.(item) ?? "") : String(item));
+
+/** "apply" drops listed items deleted after their last change; "restore" marks listed items as no longer deleted. */
+function settleDeletions(mode: "apply" | "restore"): boolean {
+  const log = getDeletions();
+  let changed = false;
+  for (const key of new Set(Object.keys(log).map((entry) => entry.split("|", 1)[0]))) {
+    let list: unknown;
+    try {
+      list = JSON.parse(localStorage.getItem(key) ?? "[]");
+    } catch {
+      continue;
+    }
+    if (!Array.isArray(list)) continue;
+    const deleted = (item: unknown) => log[`${key}|${idOf(key, item)}`]?.gone === true;
+    if (mode === "restore") {
+      for (const item of list) if (deleted(item)) recordDeletion(key, idOf(key, item), false);
+      continue;
+    }
+    const kept = list.filter((item) => !deleted(item) || (isRecord(item) && stamp(item) > Date.parse(log[`${key}|${idOf(key, item)}`].at)));
+    if (kept.length === list.length) continue;
+    localStorage.setItem(key, JSON.stringify(kept));
+    changed = true;
+  }
+  return changed;
+}
+
 /** Returns the merged raw value, or null to keep the local value unchanged. */
 function mergeValue(key: string, localRaw: string, incomingRaw: string): string | null {
   if (LATEST_WINS.has(key)) return Date.parse(incomingRaw) > Date.parse(localRaw) ? incomingRaw : null;
@@ -159,6 +189,13 @@ function mergeValue(key: string, localRaw: string, incomingRaw: string): string 
     }
     return JSON.stringify(merged);
   }
+  if (key === DELETIONS_KEY && isRecord(local) && isRecord(incoming)) {
+    const merged: Item = { ...local };
+    for (const [entry, event] of Object.entries(incoming)) {
+      if (isRecord(event) && (!isRecord(merged[entry]) || stamp(event) > stamp(merged[entry] as Item))) merged[entry] = event;
+    }
+    return JSON.stringify(merged);
+  }
   if (key === "examBank" && isRecord(local) && isRecord(incoming)) {
     const merged: Item = { ...local };
     for (const [bankKey, items] of Object.entries(incoming)) {
@@ -170,7 +207,17 @@ function mergeValue(key: string, localRaw: string, incomingRaw: string): string 
   return null; // settings, profile, caches: this device's value stays
 }
 
-export function mergeData(json: string): { imported: number; skipped: number } {
+function shape(raw: string): string {
+  try {
+    const value: unknown = JSON.parse(raw);
+    return Array.isArray(value) ? "list" : value === null ? "null" : typeof value;
+  } catch {
+    return "text";
+  }
+}
+
+/** `sync`: the other copy is uploaded over afterwards, so deletions count and broken local data gives way to it. */
+export function mergeData(json: string, { sync = false } = {}): { imported: number; skipped: number } {
   const backup = parseBackup(json);
   let imported = 0;
   let skipped = 0;
@@ -181,12 +228,14 @@ export function mergeData(json: string): { imported: number; skipped: number } {
       continue;
     }
     const local = localStorage.getItem(key);
-    const next = local === null ? value : mergeValue(key, local, value);
+    const broken = sync && local !== null && ["list", "object"].includes(shape(value)) && shape(local) !== shape(value);
+    const next = local === null || broken ? value : mergeValue(key, local, value);
     if (next !== null && next !== local) {
       localStorage.setItem(key, next);
       imported++;
     }
   }
+  if (settleDeletions(sync ? "apply" : "restore")) imported++;
 
   return { imported, skipped };
 }
@@ -258,6 +307,9 @@ export function clearAllData(): number {
   // Runtime keys stay out of backup/import, but clearing data must not leave a job
   // that resumes later and spends AI against an empty bank.
   localStorage.removeItem("wordJob");
+  // Sync off too: otherwise the next sync would fill this device again.
+  localStorage.removeItem("syncCode");
+  localStorage.removeItem("syncState");
   return keys.length;
 }
 
