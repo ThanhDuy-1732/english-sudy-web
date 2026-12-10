@@ -25,6 +25,7 @@ export default function WritePage() {
           <LinkList key={group.title} title={group.title} description={group.description}
             items={group.tasks.map((t) => ({ href: `/write/task/${t.id}`, title: <span className="font-en">{t.name}</span>, meta: t.desc }))} />
         ))}
+        <LinkList title="Bài của bạn" description="Đã có đề và bài viết sẵn." items={[{ href: "/write/custom", title: "Chấm bài tự dán đề", meta: "Dán đề IELTS Task 1/Task 2 và bài viết; Task 1 thêm được ảnh biểu đồ" }]} />
         <LinkList title="Bài đã viết" items={[{ href: "/write/history", title: "Lịch sử bài viết", meta: "Xem lại điểm, viết lại những câu bị sửa" }]} />
       </div>
     </main>

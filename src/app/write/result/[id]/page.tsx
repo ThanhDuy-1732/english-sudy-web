@@ -168,7 +168,7 @@ export default function WritingResultPage() {
       </section>
 
       <div className="result-actions">
-        <button onClick={() => router.push(data.taskId ? `/write/task/${data.taskId}` : "/write")}>
+        <button onClick={() => router.push(data.taskId === "custom" ? "/write/custom" : data.taskId ? `/write/task/${data.taskId}` : "/write")}>
           Viết lại
         </button>
         <button onClick={() => router.push("/write")}>
