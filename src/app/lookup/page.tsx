@@ -6,6 +6,7 @@ import { logActivity } from "@/lib/sessions";
 import { speakCode } from "@/lib/speech-voice";
 import { saveLearnedWord } from "@/lib/storage";
 import { useVoiceSettings } from "@/lib/useVoiceSettings";
+import { isCefrLevel } from "@/lib/cefr";
 import {
   findLookup, getLookupHistory, LOOKUP_MODES, MAX_WORD_CHARS, MODE_INFO, saveLookup,
   type LookupEntry, type LookupMode, type LookupResult,
@@ -80,6 +81,8 @@ export default function LookupPage() {
       topic: TOPIC[m],
       learnedAt: new Date().toISOString(),
       ...(data.ipa.us || data.ipa.uk ? { reading: data.ipa.uk ?? data.ipa.us } : {}),
+      // The model's level, kept only when it is one CEFR level (not "B2–C1" or free text).
+      ...(isCefrLevel(data.level) ? { level: data.level } : {}),
     });
     setSaved(added ? "new" : "exists");
   }

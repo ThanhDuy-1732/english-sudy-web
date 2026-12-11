@@ -1,5 +1,6 @@
 import { recordDeletion } from "./deletions";
 import { langOf, type LearnLang } from "./languages";
+import type { CefrLevel } from "./cefr";
 export interface LearnedWord {
   word: string;
   meaning: string;
@@ -16,6 +17,7 @@ export interface LearnedWord {
   lang?: LearnLang;
   reading?: string;            // IPA for en, pinyin / kana / romanization for zh, ja, ko
   conceptId?: string;          // same meaning in other languages, generated together
+  level?: CefrLevel;           // CEFR level, when the word came with one (a level picked on "/", or "Tra từ")
   // FSRS memory state (src/lib/srs.ts)
   stability?: number;          // days until recall drops to 90%
   difficulty?: number;         // 1–10

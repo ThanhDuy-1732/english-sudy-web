@@ -86,3 +86,13 @@ describe("languages", () => {
     expect(screen.queryByRole("radiogroup", { name: "Ngôn ngữ" })).toBeNull();
   });
 });
+
+test("shows the CEFR level of a word that has one", async () => {
+  localStorage.setItem("learnedWords", JSON.stringify([
+    { word: "negotiate", meaning: "đàm phán", example: "", topic: "TOEIC", learnedAt: "2026-07-16T00:00:00.000Z", level: "B2" },
+    { word: "desk", meaning: "bàn", example: "", topic: "TOEIC", learnedAt: "2026-07-16T00:00:00.000Z" },
+  ]));
+  render(<HistoryPage />);
+  expect(await screen.findByText("B2")).toBeInTheDocument();
+  expect(screen.getAllByText(/^(A1|A2|B1|B2|C1|C2)$/)).toHaveLength(1);
+});

@@ -35,6 +35,7 @@ import { LANG_INFO, type LearnLang } from "@/lib/languages";
 interface Word {
   word: string;
   meaning: string;
+  level?: CefrLevel;
 }
 
 interface ReadingData {
@@ -182,7 +183,7 @@ export default function HomePage() {
     const ready = getUnseen(topic, 5, "en", level);
     if (ready.length === 5) {
       markBankWordsSeen(ready.map((entry) => entry.word));
-      showWords(ready.map(({ word, meaning }) => ({ word, meaning })));
+      showWords(ready.map(({ word, meaning, level: l }) => ({ word, meaning, ...(l ? { level: l } : {}) })));
       return;
     }
 
@@ -211,7 +212,7 @@ export default function HomePage() {
         setError(emptyBatchMessage(received.length, persisted));
         return;
       }
-      showWords(picked.map(({ word, meaning }) => ({ word, meaning })));
+      showWords(picked.map(({ word, meaning, level: l }) => ({ word, meaning, ...(l ? { level: l } : {}) })));
     } catch {
       setError("Không thể sinh từ mới lúc này. Vui lòng thử lại.");
     } finally {

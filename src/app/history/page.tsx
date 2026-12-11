@@ -131,6 +131,7 @@ export default function HistoryPage() {
                   {entry.example && <p lang={LANG_INFO[langOf(entry)].htmlLang} className={`mt-1 break-words ${langOf(entry) === "en" ? "font-en italic" : "font-sans"} text-sm text-ink/80 [overflow-wrap:anywhere]`}>{entry.example}</p>}
                   <p className="mt-1.5 flex flex-wrap items-center gap-2 break-words text-xs text-muted [overflow-wrap:anywhere]">
                     {due && <span className="rounded-full bg-marker px-2 py-0.5 font-semibold text-deep">Cần tưới</span>}
+                    {entry.level && <span className="rounded-full bg-primary-soft px-2 py-0.5 font-semibold text-primary-text">{entry.level}</span>}
                     {topicLabel(entry.topic)} · {new Date(entry.learnedAt).toLocaleDateString("vi-VN")}
                   </p>
                 </div>

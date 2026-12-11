@@ -26,7 +26,7 @@ test("looks a word up in the chosen mode, shows IPA and examples, saves it, and 
   expect(JSON.parse((global.fetch as jest.Mock).mock.calls[0][1].body)).toEqual({ word: "deadline", mode: "toeic" });
 
   fireEvent.click(screen.getByRole("button", { name: "Gieo vào vườn" }));
-  expect(getLearnedWords()).toMatchObject([{ word: "deadline", meaning: "hạn chót", topic: "TOEIC", example: "The deadline is Friday." }]);
+  expect(getLearnedWords()).toMatchObject([{ word: "deadline", meaning: "hạn chót", topic: "TOEIC", example: "The deadline is Friday.", level: "B1" }]);
 
   fireEvent.click(screen.getByRole("button", { name: /deadline\s*TOEIC/ }));
   expect(global.fetch).toHaveBeenCalledTimes(1);

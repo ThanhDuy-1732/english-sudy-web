@@ -5,7 +5,7 @@ import { getBank } from "@/lib/word-bank";
 const fetchWithProvider = jest.fn();
 jest.mock("@/lib/useApiFetch", () => ({ useApiFetch: () => ({ fetchWithProvider }) }));
 jest.mock("@/components/WordBankPanel", () => ({ WordBankPanel: ({ level }: { level?: string }) => <p>bulk panel {level ?? "any"}</p> }));
-jest.mock("@/components/FlashcardGrid", () => ({ __esModule: true, default: ({ words }: { words: { word: string }[] }) => <ul>{words.map((w) => <li key={w.word}>{w.word}</li>)}</ul> }));
+jest.mock("@/components/FlashcardGrid", () => ({ __esModule: true, default: ({ words }: { words: { word: string; level?: string }[] }) => <ul>{words.map((w) => <li key={w.word} data-level={w.level}>{w.word}</li>)}</ul> }));
 
 const WORDS = ["abundant", "benevolent", "candid", "diligent", "eloquent"].map((word) => ({ word, meaning: word }));
 
@@ -25,6 +25,8 @@ test("a chosen level is sent to the AI, tagged on bank words, remembered, and pa
   expect(await screen.findByText("eloquent")).toBeInTheDocument();
   expect(fetchWithProvider.mock.calls[0][1]).toMatchObject({ topic: "Daily Communication", level: "C1" });
   expect(getBank().every((w) => w.level === "C1")).toBe(true);
+  // The cards carry the level on to "Gieo vào vườn".
+  expect(screen.getByText("eloquent")).toHaveAttribute("data-level", "C1");
   expect(screen.getByText(/Bậc C1/)).toBeInTheDocument();
 });
 

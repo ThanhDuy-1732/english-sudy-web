@@ -1,6 +1,7 @@
 "use client";
 
 import { topicLabel } from "@/lib/topics";
+import type { CefrLevel } from "@/lib/cefr";
 import { LANG_INFO, langOf, type LearnLang } from "@/lib/languages";
 import { useEffect, useRef, useState, useMemo } from "react";
 import { getProfile } from "@/lib/profile";
@@ -25,6 +26,8 @@ interface FlashcardProps {
   isReviewMode?: boolean;
   lang?: LearnLang;
   reading?: string;
+  /** CEFR level the word was generated for; saved with it. */
+  level?: CefrLevel;
   onReviewed?: (quality: 0 | 3 | 4 | 5) => void;
   onFlip?: () => void;
   /** Keyboard shortcuts for the active review card: Space/Enter flips, 1–4 grade (Quên, Khó, Được, Dễ). */
@@ -47,6 +50,7 @@ export default function Flashcard({
   learned,
   lang = "en",
   reading,
+  level,
 }: FlashcardProps) {
   const english = lang === "en";
   // Only non-English requests name the language, so English requests stay exactly as before.
@@ -167,6 +171,7 @@ export default function Flashcard({
       synonyms: synonymData?.synonyms,
       antonyms: synonymData?.antonyms,
       ...(english ? {} : { lang, ...(reading ? { reading } : {}) }),
+      ...(english && level ? { level } : {}),
     });
     if (didSave) {
       setSaved(true);

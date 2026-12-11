@@ -98,6 +98,14 @@ test("calls saveLearnedWord when Đã học is clicked", async () => {
   );
 });
 
+test("saves the CEFR level the card was generated for", async () => {
+  render(<Flashcard word="greet" meaning="chào hỏi" topic="Daily Communication" level="A2" />);
+  fireEvent.click(screen.getByRole("button", { name: "Xem nghĩa của greet" }));
+  await waitFor(() => screen.getByText("Gieo vào vườn"));
+  fireEvent.click(screen.getByText("Gieo vào vườn"));
+  expect(saveLearnedWord).toHaveBeenCalledWith(expect.objectContaining({ word: "greet", level: "A2" }));
+});
+
 test("clicking card while loading does NOT toggle back to front", async () => {
   // Delay the fetch so we can click during loading
   let resolveFetch!: (value: { ok: boolean; headers: { get: (name: string) => string | null }; json: () => Promise<{ sentence: string }> }) => void;
