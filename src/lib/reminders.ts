@@ -4,23 +4,26 @@ import { localDateKey } from "./date";
 import { getSessions, getSessionsForDate } from "./sessions";
 import { computeStreak } from "./streak";
 import { getWordsForReview, getLearnedWords } from "./storage";
+import { getDueSentenceCards, getSentenceCards } from "./sentence-cards";
 
 export const REMINDER_SNOOZE_KEY = "studyReminderSnoozedOn";
 
 export interface StudyNudge {
   dueWords: number;
+  /** Grammar sentence cards due ("+ Ôn tập"), reviewed on /review with the words. */
+  dueSentences: number;
   streak: number;
 }
 
 /** Returns what to say when the learner has words saved, has finished no study session today, and it is past the reminder time. */
 export function studyNudge(reminderTime: string, now = new Date()): StudyNudge | null {
-  if (getLearnedWords().length === 0) return null;
+  if (getLearnedWords().length === 0 && getSentenceCards().length === 0) return null;
   if (localStorage.getItem(REMINDER_SNOOZE_KEY) === localDateKey(now)) return null;
   const [h, m] = reminderTime.split(":").map(Number);
   if (Number.isFinite(h) && Number.isFinite(m) && now.getHours() * 60 + now.getMinutes() < h * 60 + m) return null;
   const studiedToday = getSessionsForDate(localDateKey(now)).some((s) => s.finishedAt);
   if (studiedToday) return null;
-  return { dueWords: getWordsForReview().length, streak: computeStreak(getSessions(), now).currentStreak };
+  return { dueWords: getWordsForReview().length, dueSentences: getDueSentenceCards(now).length, streak: computeStreak(getSessions(), now).currentStreak };
 }
 
 export function snoozeStudyNudge(now = new Date()): void {
@@ -36,7 +39,7 @@ export function buildReminderIcs(time: string, appUrl: string, now = new Date())
   const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, h || 20, m || 0);
   const local = `${start.getFullYear()}${pad(start.getMonth() + 1)}${pad(start.getDate())}T${pad(start.getHours())}${pad(start.getMinutes())}00`;
   const stamp = now.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
-  const description = escapeText(`Mở ThankZ English để ôn từ đến hạn và làm kế hoạch hôm nay: ${appUrl}`);
+  const description = escapeText(`Mở ThankZ English để ôn từ và câu đến hạn, làm kế hoạch hôm nay: ${appUrl}`);
   return [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",

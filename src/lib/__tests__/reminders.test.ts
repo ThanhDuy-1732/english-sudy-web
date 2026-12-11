@@ -9,9 +9,17 @@ test("nudges after the reminder time when nothing was studied today, until snooz
   expect(studyNudge("20:00", evening)).toBeNull(); // no words yet
   localStorage.setItem("learnedWords", JSON.stringify([word]));
   expect(studyNudge("22:00", evening)).toBeNull(); // too early
-  expect(studyNudge("20:00", evening)).toEqual({ dueWords: 1, streak: 0 });
+  expect(studyNudge("20:00", evening)).toEqual({ dueWords: 1, dueSentences: 0, streak: 0 });
   snoozeStudyNudge(evening);
   expect(studyNudge("20:00", evening)).toBeNull();
+});
+
+test("due grammar sentences count, and sentence cards alone are enough to nudge", () => {
+  localStorage.setItem("sentenceCards", JSON.stringify([
+    { id: "a", sentence: "I am here.", nextReviewAt: "2026-11-16T00:00:00.000Z", updatedAt: "2026-11-01T00:00:00.000Z" },
+    { id: "b", sentence: "Later.", nextReviewAt: "2026-12-30T00:00:00.000Z", updatedAt: "2026-11-01T00:00:00.000Z" },
+  ]));
+  expect(studyNudge("20:00", evening)).toEqual({ dueWords: 0, dueSentences: 1, streak: 0 });
 });
 
 test("no nudge once a session finished today", () => {
