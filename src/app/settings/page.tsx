@@ -4,7 +4,7 @@ import Segmented from "@/components/Segmented";
 import { buildReminderIcs } from "@/lib/reminders";
 
 import { useEffect, useId, useState, type ChangeEvent } from "react";
-import { getThemePref, setThemePref, type ThemePref } from "@/lib/theme";
+import { getFontPref, getThemePref, setFontPref, setThemePref, type FontPref, type ThemePref } from "@/lib/theme";
 import VoiceSettingsTab from "@/components/VoiceSettingsTab";
 import { useProvider } from "@/contexts/ProviderContext";
 import { getProfile, saveProfile, type LearningProfile, type LearningGoal } from "@/lib/profile";
@@ -327,6 +327,10 @@ export default function SettingsPage() {
             <h3 className="mb-3 font-semibold text-ink">Giao diện</h3>
             <ThemeToggle />
           </div>
+          <div>
+            <h3 className="mb-3 font-semibold text-ink">Cỡ chữ</h3>
+            <FontSizeToggle />
+          </div>
         </div>
       )}
     </main>
@@ -525,6 +529,31 @@ function ThemeToggle() {
           {t === "system" ? "Hệ thống" : t === "light" ? "Sáng" : "Tối"}
         </button>
       ))}
+    </div>
+  );
+}
+
+const FONT_LABEL: Record<FontPref, string> = { small: "Nhỏ", medium: "Vừa", large: "Lớn" };
+
+function FontSizeToggle() {
+  const [font, setFont] = useState<FontPref>(() => (typeof window === "undefined" ? "medium" : getFontPref()));
+
+  function applyFont(f: FontPref) {
+    setFont(f);
+    setFontPref(f);
+  }
+
+  return (
+    <div className="space-y-2">
+      <div className="flex gap-2">
+        {(["small", "medium", "large"] as const).map((f) => (
+          <button key={f} type="button" onClick={() => applyFont(f)}
+            aria-pressed={font === f} className={`chip ${font === f ? "chip-on" : ""}`}>
+            {FONT_LABEL[f]}
+          </button>
+        ))}
+      </div>
+      <p className="text-sm text-muted">Áp dụng cho cả ứng dụng trên trình duyệt này.</p>
     </div>
   );
 }

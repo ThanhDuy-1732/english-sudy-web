@@ -1,4 +1,4 @@
-import { THEME_INIT_SCRIPT, getThemePref, setThemePref } from "../theme";
+import { THEME_INIT_SCRIPT, getFontPref, getThemePref, setFontPref, setThemePref } from "../theme";
 
 type Listener = () => void;
 
@@ -62,4 +62,32 @@ test("setThemePref persists the choice and re-resolves immediately", () => {
   setThemePref("system");
   expect(theme()).toBe("light");
   expect(getThemePref()).toBe("system");
+});
+
+describe("text size", () => {
+  const root = document.documentElement;
+  beforeEach(() => {
+    mockOs(false);
+    root.removeAttribute("data-font");
+  });
+
+  test("the init script applies a stored size before paint; medium or junk leaves no attribute", () => {
+    localStorage.setItem("fontSize", "large");
+    boot();
+    expect(root.getAttribute("data-font")).toBe("large");
+    localStorage.setItem("fontSize", "huge");
+    boot();
+    expect(root.hasAttribute("data-font")).toBe(false);
+  });
+
+  test("setFontPref stores and applies the size; medium clears it", () => {
+    boot();
+    setFontPref("small");
+    expect(root.getAttribute("data-font")).toBe("small");
+    expect(getFontPref()).toBe("small");
+    setFontPref("medium");
+    expect(localStorage.getItem("fontSize")).toBeNull();
+    expect(root.hasAttribute("data-font")).toBe(false);
+    expect(getFontPref()).toBe("medium");
+  });
 });

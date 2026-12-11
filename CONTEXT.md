@@ -357,6 +357,7 @@ Key `examTagAccuracies` — `{tag, correct, total}[]`. `recordTagResult`, `getTa
 | `examTagAccuracies` | `{tag, correct, total}[]` | Accuracy theo tag cho drill thích ứng |
 | `reportedQuestions` | `{questionId, itemId, reason, note, reportedAt}[]` | Câu hỏi exam người dùng báo lỗi; max 200, chỉ local |
 | `theme` | `"system"\|"light"\|"dark"` | Lựa chọn của người dùng (Settings → Hồ sơ → Giao diện). `lib/theme.ts` có `THEME_INIT_SCRIPT` (inline trong `<head>`, chạy trước khi vẽ): đặt `data-theme` trên `<html>` luôn là giá trị **đã giải quyết** (`dark`\|`light`; "system" theo OS và cập nhật live), cập nhật `<meta name="theme-color">`, và tạo `window.__setTheme(pref)` (gọi qua `setThemePref`). Xem mục "Theming" |
+| `fontSize` | `"small"\|"large"` (không có = Vừa) | Cỡ chữ (Settings → Hồ sơ → Cỡ chữ, `FontSizeToggle`). `THEME_INIT_SCRIPT` đặt `data-font` trên `<html>` trước khi vẽ; `globals.css` đổi cỡ chữ gốc 93.75% / 112.5%, mọi kích thước theo `rem` đổi theo (vài chỗ dùng `px` như `text-[15px]`, `min-height: 44px` thì giữ nguyên). `getFontPref` / `setFontPref` → `window.__setFont` |
 
 ---
 

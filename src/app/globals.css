@@ -60,6 +60,15 @@
     background: rgb(var(--paper));
   }
 
+  /* Cỡ chữ (Cài đặt → Hồ sơ): set before first paint by THEME_INIT_SCRIPT; rem sizes follow. */
+  :root[data-font="small"] {
+    font-size: 93.75%;
+  }
+
+  :root[data-font="large"] {
+    font-size: 112.5%;
+  }
+
   body {
     min-width: 320px;
     background: rgb(var(--paper));
