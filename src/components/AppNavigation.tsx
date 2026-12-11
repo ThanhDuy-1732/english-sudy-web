@@ -16,6 +16,7 @@ const GROUPS: { title?: string; links: NavLink[] }[] = [
   { links: [
     { href: "/today", label: "Hôm nay" },
     { href: "/translate", label: "Dịch" },
+    { href: "/lookup", label: "Tra từ" },
     { href: "/review", label: "Ôn tập" },
   ] },
   { title: "Học", links: [
