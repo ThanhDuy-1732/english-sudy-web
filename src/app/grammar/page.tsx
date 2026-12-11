@@ -73,9 +73,10 @@ export default function GrammarPage() {
           <h1 className="page-title">Ngữ pháp</h1>
           <p className="page-lead">Chọn một chủ điểm, đọc công thức và ví dụ, rồi làm bài tập ngay bên dưới.</p>
         </div>
-        <Link href="/grammar/quiz" className="btn btn-primary">
-          Quiz Ngữ pháp
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/grammar/roadmap" className="btn btn-primary">Lộ trình CEFR</Link>
+          <Link href="/grammar/quiz" className="btn btn-secondary">Quiz Ngữ pháp</Link>
+        </div>
       </div>
       <div className="mb-4 md:hidden">
         <select

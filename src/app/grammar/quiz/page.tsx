@@ -6,6 +6,10 @@ import { recordGrammarAttempt, getWeakSubRules } from "@/lib/grammar-progress";
 import { getBookmarks } from "@/lib/grammar-bookmarks";
 import { addMistake } from "@/lib/mistakes";
 import { getAllGrammarTopics } from "@/lib/grammar-storage";
+import {
+  awardStars, DIFFICULTY_LABEL, DIFFICULTY_PARAM, getLessonTheory, lessonsOf, markLevelPassed, parseRoadmap, passed, starText,
+  type Roadmap,
+} from "@/lib/grammar-roadmap";
 
 type QuizMode = "all" | "weak" | "bookmarks";
 type Phase = "setup" | "quiz" | "done";
@@ -26,6 +30,32 @@ interface QuizResult {
   question: QuizQuestion;
   userAnswer: string;
   correct: boolean;
+}
+
+const LESSON_QUESTIONS = 10;
+const LEVEL_QUESTIONS = 15;
+
+function shuffle<T>(items: T[]): T[] {
+  for (let i = items.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [items[i], items[j]] = [items[j], items[i]];
+  }
+  return items;
+}
+
+function roadmapItems(roadmap: Roadmap): QuizItem[] {
+  if (roadmap.kind === "level") {
+    return shuffle(lessonsOf(roadmap.level)).slice(0, LEVEL_QUESTIONS)
+      .map((l) => ({ topicId: l.id, subRuleId: l.id, topicName: `${l.title} (${l.level})`, subRuleName: l.title }));
+  }
+  const { lesson } = roadmap;
+  const rules = getLessonTheory(lesson.id)?.rules ?? [];
+  const pool = rules.length > 0 ? shuffle([...rules]) : [{ id: lesson.id, name: lesson.title, explanation: undefined }];
+  // Cycle through the lesson's rules so every rule gets questions.
+  return Array.from({ length: LESSON_QUESTIONS }, (_, i) => {
+    const rule = pool[i % pool.length];
+    return { topicId: lesson.id, subRuleId: rule.id, topicName: lesson.title, subRuleName: rule.name, explanation: rule.explanation };
+  });
 }
 
 function selectItems(mode: QuizMode, count: number): QuizItem[] {
@@ -78,12 +108,35 @@ export default function GrammarQuizPage() {
   const [questionError, setQuestionError] = useState(false);
   const inflight = useRef(new Set<number>());
   const sessionId = useRef<string | null>(null);
+  const [roadmap, setRoadmap] = useState<Roadmap | null>(null);
+  const [outcome, setOutcome] = useState<{ passed: boolean; stars?: number } | null>(null);
+  const [typed, setTyped] = useState("");
+  // Read by fetchQuestion, which runs before a state update would be visible.
+  const roadmapRef = useRef<Roadmap | null>(null);
+
+  // Opened from the roadmap: skip the setup screen.
+  useEffect(() => {
+    const parsed = parseRoadmap(window.location.search);
+    if (!parsed) return;
+    roadmapRef.current = parsed;
+    setRoadmap(parsed);
+    void startQuiz(roadmapItems(parsed));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function fetchQuestion(item: QuizItem): Promise<QuizQuestion> {
     const res = await fetch("/api/grammar-exercise", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ topic: item.topicName, subRule: item.subRuleName }),
+      body: JSON.stringify({
+        topic: item.topicName,
+        subRule: item.subRuleName,
+        ...(roadmapRef.current?.kind === "lesson" && {
+          level: roadmapRef.current.lesson.level,
+          difficulty: DIFFICULTY_PARAM[roadmapRef.current.difficulty],
+        }),
+        ...(roadmapRef.current?.kind === "level" && { level: roadmapRef.current.level }),
+      }),
     });
     if (!res.ok) throw new Error("invalid question");
     const q = await res.json() as { type: string; question: string; options?: string[]; answer: string };
@@ -107,9 +160,10 @@ export default function GrammarQuizPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, current, questions]);
 
-  async function startQuiz() {
+  async function startQuiz(preset?: QuizItem[]) {
     setError(null);
-    const items = selectItems(mode, count);
+    setOutcome(null);
+    const items = preset ?? selectItems(mode, count);
     if (items.length === 0) {
       setError(mode === "weak"
         ? "Chưa có điểm yếu: cần ít nhất 3 lượt trả lời cho cùng một quy tắc với độ chính xác dưới 70%. Hãy thử chế độ \"Tất cả\"."
@@ -130,12 +184,14 @@ export default function GrammarQuizPage() {
     setQuestionError(false);
     inflight.current.clear();
     setPool(items);
+    setCount(items.length);
     setQuestions([first]);
     sessionId.current = startSession("grammar");
     setPhase("quiz");
     setCurrent(0);
     setResults([]);
     setSelected(null);
+    setTyped("");
     setLoading(false);
     // Prefetch next question in background
     if (items.length > 1) loadQuestion(1, items);
@@ -163,20 +219,41 @@ export default function GrammarQuizPage() {
   async function handleNext() {
     const next = current + 1;
     if (next >= count) {
+      // handleAnswer already added the last answer to results.
+      const correctCount = results.filter((r) => r.correct).length;
       if (sessionId.current) {
-        finishSession(sessionId.current, {
-          totalItems: results.length + 1,
-          correctItems: results.filter((r) => r.correct).length + (selected === questions[current]?.question.answer ? 1 : 0),
-        });
+        finishSession(sessionId.current, { totalItems: results.length, correctItems: correctCount });
+      }
+      if (roadmap) {
+        const ok = passed(correctCount, results.length);
+        if (ok && roadmap.kind === "lesson") setOutcome({ passed: true, stars: awardStars(roadmap.lesson.id, roadmap.difficulty) });
+        else {
+          if (ok && roadmap.kind === "level") markLevelPassed(roadmap.level);
+          setOutcome({ passed: ok });
+        }
       }
       setPhase("done");
       return;
     }
     setSelected(null);
+    setTyped("");
     setQuestionError(false);
     setCurrent(next);
     // Prefetch the question after next if not already loaded
     if (!questions[next + 1]) loadQuestion(next + 1);
+  }
+
+  if (phase === "setup" && roadmap) {
+    return (
+      <main className="page">
+        {error ? (
+          <>
+            <p role="alert" className="mb-4">{error}</p>
+            <button onClick={() => void startQuiz(roadmapItems(roadmap))} className="btn btn-primary">Thử lại</button>
+          </>
+        ) : <p className="text-center text-muted">Đang tạo câu hỏi…</p>}
+      </main>
+    );
   }
 
   if (phase === "setup") {
@@ -207,7 +284,7 @@ export default function GrammarQuizPage() {
             </div>
           </div>
           {error && <p role="alert" className="text-sm text-margin">{error}</p>}
-          <button onClick={startQuiz} disabled={loading}
+          <button onClick={() => void startQuiz()} disabled={loading}
             className="btn btn-primary w-full">
             {loading ? "Đang tải..." : "Bắt đầu"}
           </button>
@@ -231,17 +308,20 @@ export default function GrammarQuizPage() {
         <h1 className="page-title mb-2">Kết quả</h1>
         <p className="mb-1 font-display text-5xl font-extrabold tabular-nums text-primary-text">{correct}/{results.length}</p>
         <p className="mb-8 text-muted">{Math.round((correct / results.length) * 100)}% chính xác</p>
-        {topWeak && (
+        {roadmap && outcome && (
+          <RoadmapOutcome roadmap={roadmap} outcome={outcome} onRetry={() => void startQuiz(roadmapItems(roadmap))} />
+        )}
+        {!roadmap && topWeak && (
           <Link
             href={`/exam/drill/RC5?topic=${encodeURIComponent(worstCounts[topWeak])}&grammarSlug=${encodeURIComponent(topWeak)}`}
             className="btn mb-4 mt-2 bg-marker font-semibold text-deep hover:brightness-95">
             Luyện tiếp trong TOEIC RC5
           </Link>
         )}
-        <div className="flex gap-3">
+        {!roadmap && <div className="flex gap-3">
           <button onClick={() => setPhase("setup")} className="btn btn-primary">Làm lại</button>
           <Link href="/grammar" className="btn btn-secondary">Quay lại</Link>
-        </div>
+        </div>}
       </main>
     );
   }
@@ -259,12 +339,22 @@ export default function GrammarQuizPage() {
   return (
     <main className="page">
       <div className="mb-4 flex justify-between gap-3 text-sm text-muted">
-        <span>{currentQ.topicName} — {currentQ.subRuleName}</span>
+        <span>
+          {roadmap?.kind === "lesson" && `${DIFFICULTY_LABEL[roadmap.difficulty]} · `}
+          {roadmap?.kind === "level" ? `Kiểm tra ${roadmap.level} · ${currentQ.subRuleName}` : `${currentQ.topicName} — ${currentQ.subRuleName}`}
+        </span>
         <span>{current + 1}/{count}</span>
       </div>
       <p className="postcard mb-5 px-6 py-8 font-en text-xl leading-relaxed">{currentQ.question.question}</p>
+      {!currentQ.question.options?.length ? (
+        <form onSubmit={(e) => { e.preventDefault(); if (typed.trim()) handleAnswer(typed); }} className="flex gap-2">
+          <input value={typed} onChange={(e) => setTyped(e.target.value)} disabled={selected !== null}
+            aria-label="Câu trả lời" placeholder="Gõ từ còn thiếu…" autoFocus className="field min-w-0 flex-1 font-en" />
+          <button type="submit" disabled={selected !== null || !typed.trim()} className="btn btn-primary">Kiểm tra</button>
+        </form>
+      ) : (
       <div className="space-y-2">
-        {(currentQ.question.options ?? [currentQ.question.answer]).map((opt) => {
+        {currentQ.question.options.map((opt) => {
           const isCorrect = opt === currentQ.question.answer;
           const isSelected = opt === selected;
           const cls = `choice font-en ${selected === null ? "" : isCorrect ? "choice-right" : isSelected ? "choice-wrong" : "choice-dim"}`;
@@ -278,10 +368,11 @@ export default function GrammarQuizPage() {
           );
         })}
       </div>
+      )}
       <div aria-live="polite" className="mt-4">
         {selected !== null && (
-          <p className={`text-sm font-medium ${selected === currentQ.question.answer ? "text-ok" : "text-margin"}`}>
-            {selected === currentQ.question.answer ? "Đúng!" : `Sai. Đáp án đúng: ${currentQ.question.answer}`}
+          <p className={`text-sm font-medium ${results[current]?.correct ? "text-ok" : "text-margin"}`}>
+            {results[current]?.correct ? "Đúng!" : `Sai. Đáp án đúng: ${currentQ.question.answer}`}
             {currentQ.explanation && <span className="mt-1 block font-normal text-muted">{currentQ.explanation}</span>}
           </p>
         )}
@@ -292,5 +383,25 @@ export default function GrammarQuizPage() {
         </button>
       )}
     </main>
+  );
+}
+
+function RoadmapOutcome({ roadmap, outcome, onRetry }: { roadmap: Roadmap; outcome: { passed: boolean; stars?: number }; onRetry: () => void }) {
+  const back = roadmap.kind === "lesson" ? `/grammar/roadmap/${roadmap.lesson.id}` : `/grammar/roadmap?level=${roadmap.level}`;
+  const message = roadmap.kind === "lesson"
+    ? outcome.passed
+      ? `Qua mức ${DIFFICULTY_LABEL[roadmap.difficulty]}. Bài này có ${starText(outcome.stars ?? 0)}.`
+      : `Chưa qua mức ${DIFFICULTY_LABEL[roadmap.difficulty]}: cần đúng từ 80%.`
+    : outcome.passed
+      ? `Đã vượt bậc ${roadmap.level}. Các bài của bậc này được tính là đã xong.`
+      : `Chưa vượt bậc ${roadmap.level}: cần đúng từ 80%. Học tiếp các bài của bậc này nhé.`;
+  return (
+    <div className="mb-6">
+      <p role="status" className={`mb-4 font-medium ${outcome.passed ? "text-ok" : "text-margin"}`}>{message}</p>
+      <div className="flex flex-wrap gap-3">
+        <button onClick={onRetry} className="btn btn-primary">Làm lại</button>
+        <Link href={back} className="btn btn-secondary">{roadmap.kind === "lesson" ? "Về bài học" : "Về lộ trình"}</Link>
+      </div>
+    </div>
   );
 }
