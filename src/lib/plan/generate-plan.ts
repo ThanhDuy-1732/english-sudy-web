@@ -87,6 +87,8 @@ const TYPE_TO_PART: Partial<Record<QuestionType, string>> = {
 
 export interface PlanContext {
   dueWords: number;
+  /** Grammar sentence cards due ("+ Ôn tập"); reviewed on /review with the words. */
+  dueSentences?: number;
   unifiedMistakes: UnifiedMistake[];
   skillMastery: SkillMastery[];
   attempts: ExamAttempt[];
@@ -101,13 +103,16 @@ export function generatePlan(ctx: PlanContext): PlanBlock[] {
   const now = Date.now();
 
   // 1. SRS always first — debt is most expensive to delay
-  if (ctx.dueWords > 0) {
+  const dueSentences = ctx.dueSentences ?? 0;
+  if (ctx.dueWords + dueSentences > 0) {
+    const parts = [ctx.dueWords > 0 && `${ctx.dueWords} từ`, dueSentences > 0 && `${dueSentences} câu ngữ pháp`].filter(Boolean);
     blocks.push({
       id: "srs",
       kind: "srs_review",
-      title: "Ôn tập từ vựng",
-      reason: `${ctx.dueWords} từ đến hạn ôn`,
-      estimatedMin: Math.ceil(ctx.dueWords * 0.25),
+      title: dueSentences === 0 ? "Ôn tập từ vựng" : ctx.dueWords === 0 ? "Ôn tập câu ngữ pháp" : "Ôn tập từ vựng và câu",
+      reason: `${parts.join(" và ")} đến hạn ôn`,
+      // A sentence card asks for the rule, so it takes about twice as long as a word.
+      estimatedMin: Math.ceil(ctx.dueWords * 0.25 + dueSentences * 0.5),
       href: "/review",
       done: false,
     });

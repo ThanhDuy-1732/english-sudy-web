@@ -85,6 +85,14 @@ describe("generatePlan", () => {
     expect(plan[0].kind).toBe("srs_review");
   });
 
+  it("counts due grammar sentences in the review block, even with no due words", () => {
+    const both = generatePlan({ ...base, dueWords: 4, dueSentences: 2 })[0];
+    expect(both).toMatchObject({ kind: "srs_review", title: "Ôn tập từ vựng và câu", reason: "4 từ và 2 câu ngữ pháp đến hạn ôn", estimatedMin: 2 });
+    const onlySentences = generatePlan({ ...base, dueSentences: 3 })[0];
+    expect(onlySentences).toMatchObject({ kind: "srs_review", title: "Ôn tập câu ngữ pháp", reason: "3 câu ngữ pháp đến hạn ôn", href: "/review" });
+    expect(generatePlan({ ...base, dueWords: 4 })[0]).toMatchObject({ title: "Ôn tập từ vựng", reason: "4 từ đến hạn ôn" });
+  });
+
   it("respects budget of 15 min — does not return too many blocks", () => {
     const plan = generatePlan({ ...base, dueWords: 5, availableMin: 15 });
     const totalMin = plan.reduce((s, b) => s + b.estimatedMin, 0);

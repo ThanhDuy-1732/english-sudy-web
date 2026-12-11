@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { generatePlan, type PlanBlock } from "@/lib/plan/generate-plan";
 import { getWordsForReview } from "@/lib/storage";
+import { getDueSentenceCards } from "@/lib/sentence-cards";
 import { getAttempts, getExamSettings } from "@/lib/exam/exam-storage";
 import { getMistakes as getUnifiedMistakes } from "@/lib/mistakes";
 import { recomputeMastery } from "@/lib/mastery-all";
@@ -66,6 +67,7 @@ export default function TodayPage() {
 
     const blocks = generatePlan({
       dueWords,
+      dueSentences: getDueSentenceCards().length,
       unifiedMistakes: getUnifiedMistakes(),
       skillMastery: recomputeMastery(),
       attempts,
@@ -102,7 +104,7 @@ export default function TodayPage() {
   const [today, setToday] = useState<{ label: string; due: number } | null>(null);
   useEffect(() => {
     const label = new Intl.DateTimeFormat("vi-VN", { weekday: "long", day: "numeric", month: "long" }).format(new Date());
-    setToday({ label: label.charAt(0).toUpperCase() + label.slice(1), due: getWordsForReview().length });
+    setToday({ label: label.charAt(0).toUpperCase() + label.slice(1), due: getWordsForReview().length + getDueSentenceCards().length });
   }, [planBlocks]);
 
   return (
