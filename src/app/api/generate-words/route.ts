@@ -3,6 +3,7 @@ import { LEARN_LANGS, type LearnLang } from "@/lib/languages";
 import { callTask } from "@/lib/ai-tasks";
 import { NextRequest, NextResponse } from "next/server";
 import { badJson, readJson } from "@/lib/read-json";
+import { isCefrLevel } from "@/lib/cefr";
 
 // Vercel: AI providers are tried in turn (25 s each) plus a JSON repair call; 300 s is the Hobby maximum with Fluid compute.
 export const maxDuration = 300;
@@ -48,6 +49,7 @@ export async function POST(req: NextRequest) {
     exclude?: unknown;
     count?: unknown;
     knownCount?: unknown;
+    level?: unknown;
     provider?: string;
     disabledProviders?: string[];
   }>(req);
@@ -92,6 +94,8 @@ export async function POST(req: NextRequest) {
       exclude: sanitizeExclude(exclude),
       count: clampInt(count, 1, MAX_WORDS, 5),
       knownCount: clampInt(knownCount, 0, 100_000, 0),
+      // English only; an unknown value means any level.
+      ...(isCefrLevel(json.level) ? { level: json.level } : {}),
     });
     return NextResponse.json(words, {
       headers: { ...NO_STORE, "X-Provider-Used": resolvedProviderId },

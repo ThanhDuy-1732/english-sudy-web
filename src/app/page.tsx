@@ -27,6 +27,8 @@ import {
   emptyBatchMessage,
 } from "@/lib/word-bank";
 import ConceptCard from "@/components/ConceptCard";
+import Segmented from "@/components/Segmented";
+import { CEFR_LEVELS, isCefrLevel, type CefrLevel } from "@/lib/cefr";
 import { useLearningLanguages } from "@/lib/useLearningLanguages";
 import { LANG_INFO, type LearnLang } from "@/lib/languages";
 
@@ -53,7 +55,9 @@ function parseReadingData(payload: unknown): ReadingData | null {
 
 // The cards on screen. Their words are already marked seen in the bank, so losing them on navigation lost them for good.
 const CARDS_KEY = "currentCards";
-type SavedCards = { langs: string; topic: string; words: Word[]; concepts: Concept[] };
+type SavedCards = { langs: string; topic: string; words: Word[]; concepts: Concept[]; level?: CefrLevel };
+const LEVEL_KEY = "wordLevel";
+const LEVEL_OPTIONS = [{ value: "", label: "Mọi bậc" }, ...CEFR_LEVELS.map((l) => ({ value: l, label: l }))] as const;
 
 function loadCards(): SavedCards | null {
   try {
@@ -77,6 +81,8 @@ export default function HomePage() {
   const { fetchWithProvider } = useApiFetch();
   const [topic, setTopic] = useState("Daily Communication");
   const [words, setWords] = useState<Word[]>([]);
+  // CEFR level for new English words; undefined = any level (as before levels existed).
+  const [level, setLevel] = useState<CefrLevel | undefined>(undefined);
   const [langs] = useLearningLanguages();
   const multi = !isEnglishOnly(langs);
   // Several languages: one card per meaning, a word per language.
@@ -93,6 +99,11 @@ export default function HomePage() {
   const progress = cardCount > 0 ? Math.round((flippedCount / cardCount) * 100) : 0;
 
   useEffect(() => {
+    const stored = localStorage.getItem(LEVEL_KEY);
+    if (isCefrLevel(stored)) setLevel(stored);
+  }, []);
+
+  useEffect(() => {
     const challenge = getDailyChallenge();
     setDailyCompleted(Boolean(challenge?.completed));
     setStreak(getStreak());
@@ -103,6 +114,7 @@ export default function HomePage() {
     const saved = loadCards();
     if (saved && saved.langs === langs.join(",")) {
       setTopic(saved.topic);
+      setLevel(saved.level);
       setWords(saved.words);
       setConcepts(saved.concepts);
     } else {
@@ -114,7 +126,7 @@ export default function HomePage() {
 
   function showWords(next: Word[]) {
     setWords(next);
-    saveCards({ langs: langs.join(","), topic, words: next, concepts: [] });
+    saveCards({ langs: langs.join(","), topic, words: next, concepts: [], ...(level ? { level } : {}) });
   }
 
   function showConcepts(next: Concept[]) {
@@ -167,7 +179,7 @@ export default function HomePage() {
 
     // Peek first: taking words here would mark them seen and then lose them when the
     // fallback below only shows the freshly generated batch.
-    const ready = getUnseen(topic, 5);
+    const ready = getUnseen(topic, 5, "en", level);
     if (ready.length === 5) {
       markBankWordsSeen(ready.map((entry) => entry.word));
       showWords(ready.map(({ word, meaning }) => ({ word, meaning })));
@@ -181,6 +193,7 @@ export default function HomePage() {
         exclude: pickExcludeSample(topic),
         count: 20,
         knownCount: countBank(topic),
+        ...(level ? { level } : {}),
       });
 
       if (!res.ok) {
@@ -190,10 +203,10 @@ export default function HomePage() {
       const data = (await res.json()) as Word[];
       const received = Array.isArray(data) ? data : [];
       const { persisted } = addBankWords(
-        received.map((entry) => ({ ...entry, topic, createdAt: new Date().toISOString() }))
+        received.map((entry) => ({ ...entry, topic, createdAt: new Date().toISOString(), ...(level ? { level } : {}) }))
       );
 
-      const picked = takeUnseen(topic, 5);
+      const picked = takeUnseen(topic, 5, level);
       if (picked.length === 0) {
         setError(emptyBatchMessage(received.length, persisted));
         return;
@@ -206,8 +219,22 @@ export default function HomePage() {
     }
   }
 
+  function handleLevelChange(next: string) {
+    const chosen = isCefrLevel(next) ? next : undefined;
+    setLevel(chosen);
+    try {
+      if (chosen) localStorage.setItem(LEVEL_KEY, chosen);
+      else localStorage.removeItem(LEVEL_KEY);
+    } catch { /* storage blocked */ }
+    clearCards();
+  }
+
   function handleTopicChange(nextTopic: string) {
     setTopic(nextTopic);
+    clearCards();
+  }
+
+  function clearCards() {
     saveCards(null);
     setWords([]);
     setConcepts([]);
@@ -259,6 +286,7 @@ export default function HomePage() {
 
       <section aria-label="Chọn chủ đề" className="mt-8 flex flex-col items-start gap-4">
         <TopicSelector value={topic} onChange={handleTopicChange} />
+        {!multi && <Segmented label="Bậc CEFR" value={level ?? ""} onChange={handleLevelChange} options={LEVEL_OPTIONS} />}
         <button
           type="button"
           onClick={handleGenerate}
@@ -275,7 +303,8 @@ export default function HomePage() {
         </p>
       )}
 
-      <WordBankPanel topic={topic} langs={langs} />
+      {/* Bulk pre-generation makes words of any level, so it belongs to "Mọi bậc" only. */}
+      {(multi || !level) && <WordBankPanel topic={topic} langs={langs} />}
 
       <section aria-label="Thử thách hằng ngày" className="panel mt-6 flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:gap-6">
         <p className="shrink-0 text-sm text-muted">
@@ -310,7 +339,7 @@ export default function HomePage() {
         {!loading && cardCount === 0 && (
           <div className="postcard relative max-w-xl px-6 pb-7 pt-5">
             <span className="stamp absolute right-4 top-4 h-[5.25rem] w-[4.5rem]"><span><Plant stage={0} size={40} />hạt</span></span>
-            <p className="pr-20 text-sm text-muted">{topicLabel(topic)}</p>
+            <p className="pr-20 text-sm text-muted">{topicLabel(topic)}{level && !multi ? ` · ${level}` : ""}</p>
             <p className="mt-10 font-en text-2xl font-semibold text-ink">Chưa có bưu thiếp nào.</p>
             <p className="mt-2 text-base leading-7 text-muted">Bấm <strong className="font-semibold text-ink">Gieo 5 từ mới</strong> để nhận 5 từ cho chủ đề này. Mỗi bưu thiếp có nghĩa tiếng Việt, câu ví dụ, và bài luyện viết câu, điền từ, nghe chép.</p>
           </div>
@@ -344,6 +373,7 @@ export default function HomePage() {
 
         {!multi && words.length > 0 && (
           <>
+            {level && <p className="mb-3 text-sm text-muted">{topicLabel(topic)} · Bậc {level}</p>}
             <FlashcardGrid words={words} topic={topic} onFlip={() => setFlippedCount((c) => c + 1)} />
             {flippedCount >= 3 && (
               <div className="mt-8 flex flex-wrap gap-3">

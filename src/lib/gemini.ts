@@ -1,3 +1,4 @@
+import { CEFR_WORD_HINT, type CefrLevel } from "./cefr";
 // src/lib/gemini.ts
 import { RANDOM_TOPIC } from "./topics";
 import type { LearnLang } from "./languages";
@@ -27,6 +28,8 @@ export interface GenerateWordsOptions {
   exclude?: string[];
   count?: number;
   knownCount?: number;
+  /** CEFR level every word should be at; omitted = any level. */
+  level?: CefrLevel;
 }
 
 /** Parses the model's JSON, ignoring fences and surrounding text, and asks once more when it still is not JSON. */
@@ -69,7 +72,10 @@ export async function generateWords(
       topic === RANDOM_TOPIC
         ? `useful English vocabulary words picked at random from many different everyday topics (each word from a different area of life; mix nouns, verbs and adjectives; no shared theme)`
         : `English vocabulary words for the topic "${topic}"`;
-    return `Generate ${missing} ${subject}. For each word, provide the Vietnamese meaning.${knownLine}${avoidLine}\nReturn ONLY a JSON array with no markdown: [{"word": "...", "meaning": "..."}]`;
+    const levelLine = options.level
+      ? `\nEvery word must be at CEFR level ${options.level} (${CEFR_WORD_HINT[options.level]}); no easier or harder words.`
+      : "";
+    return `Generate ${missing} ${subject}. For each word, provide the Vietnamese meaning.${levelLine}${knownLine}${avoidLine}\nReturn ONLY a JSON array with no markdown: [{"word": "...", "meaning": "..."}]`;
   };
 
   const ask = async (missing: number): Promise<GeneratedWord[]> => {

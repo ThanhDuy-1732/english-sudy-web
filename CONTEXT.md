@@ -14,7 +14,7 @@ Next.js 15 App Router · React 19 · TypeScript · Tailwind CSS · Jest (jsdom) 
 
 | Route | File | Purpose |
 |---|---|---|
-| `/` | `src/app/page.tsx` | Generate & study flashcards; serves unseen words from the local word bank before calling AI, plus a "Tạo trước" job panel. The cards on screen are kept in `currentCards` (restored when the languages match, flip progress restarts at 0); saving a card logs a `vocabulary` activity |
+| `/` | `src/app/page.tsx` | Generate & study flashcards; serves unseen words from the local word bank before calling AI, plus a "Tạo trước" job panel. The cards on screen are kept in `currentCards` (restored when the languages match, flip progress restarts at 0); saving a card logs a `vocabulary` activity. English only: "Bậc CEFR" (`Segmented`: Mọi bậc / A1–C2, remembered in `wordLevel`). A chosen level is sent to `/api/generate-words`, tagged on the new bank words, and only words of that level are served from the bank (`getUnseen`/`takeUnseen` with `level`); the cards show "chủ đề · Bậc X"; the "Tạo trước" panel is hidden because bulk jobs make words of any level. Changing level clears the cards like changing topic |
 | `/history` | `src/app/history/page.tsx` | Browse saved words, filter by topic/mastery; mỗi từ hiện phiên âm (`reading`) + câu ví dụ, nút 🔊 đọc từ (`speakCode`, giọng `LANG_INFO[lang].voice`); từ chưa có `reading` thì lần nghe đầu gọi `/api/pronounce` rồi lưu lại qua `updateLearnedWord` (en: `UK /…/ · US /…/` khi khác nhau) |
 | `/activity` | `src/app/activity/page.tsx` | Completed learning sessions grouped by local date, with type, duration, and accuracy; shows "Đang tải…" until localStorage is read (never the empty state from server HTML) |
 | `/review` | `src/app/review/page.tsx` | "Tưới vườn": spaced-repetition review of due words (passes `learned` to `Flashcard`) and, below them, due grammar sentence cards (`getDueSentenceCards`, `SentenceReviewCard`, section "Câu ngữ pháp", not filtered by language chips; both count in the same session and summary "Tổng số thẻ"; the keyboard hint shows only when there are word cards); records a learning session and shows a quality-count summary after the last card |
@@ -62,7 +62,7 @@ Next.js 15 App Router · React 19 · TypeScript · Tailwind CSS · Jest (jsdom) 
 
 | Route | Body | Response |
 |---|---|---|
-| `/api/generate-words` | `{ topic, exclude?: string[], count?: 1–30, knownCount?: number, provider?, disabledProviders? }` | `{ word, meaning }[]` |
+| `/api/generate-words` | `{ topic, exclude?: string[], count?: 1–30, knownCount?: number, level?: "A1"…"C2" (English only; unknown = any level), provider?, disabledProviders? }` | `{ word, meaning }[]` |
 | `/api/generate-sentence` | `{ word, provider?, disabledProviders? }` | `{ sentence }` |
 | `/api/generate-synonyms` | `{ word, provider?, disabledProviders? }` | `{ synonyms: string[], antonyms: string[] }` |
 | `/api/generate-batch` | `{ words, provider?, disabledProviders? }` | batch sentences+synonyms |
@@ -149,6 +149,7 @@ interface BankWord {
   topic: string;
   createdAt: string;   // ISO
   seenAt?: string;     // ISO, set when displayed on a card
+  level?: CefrLevel;   // set when generated for a chosen CEFR level; filters getUnseen/takeUnseen/countBank
 }
 
 interface WordJob {
@@ -280,6 +281,7 @@ interface LearningProfile {
 - `grammar-progress.ts`: `GrammarAttempt {id, topicId, subRuleId, correct, at}` (key `grammarAttempts`, max 2000); `recordGrammarAttempt`, `getGrammarProgress(topicId, subRuleId)`, `getTopicProgress`, `getWeakSubRules(threshold=70)`. `GrammarProgress.mastery` = accuracy 0–100. Sau attempt cập nhật mastery `grammar` trong cache.
 - `grammar-roadmap.ts` (lộ trình CEFR): `ROADMAP` 94 bài (`{id, level, title, group}`, id `a1-to-be-subject-pronouns`), `lessonsOf`, `findLesson`, `LEVEL_INFO`, `nextLesson`, `isDone` (≥1★ hoặc bậc đã vượt). Tiến độ ở key `grammarRoadmap` = danh sách `{id, stars?, passed?, updatedAt}` (id bài, hoặc `level:A1` cho bậc đã vượt) để `mergeData` gộp theo `id`; `awardStars` không bao giờ hạ sao. Lý thuyết AI ở `grammarRoadmapTheory` = danh sách `GrammarTopic` (id = id bài). Bài trong lộ trình không nằm trong `getAllGrammarTopics()`, nên quiz "Điểm yếu"/"Đã lưu" chưa thấy chúng.
 - `sentence-cards.ts` ("+ Ôn tập" trên câu ví dụ): `SentenceCard {id, sentence, topicId, topicName, ruleId, ruleName, formula, explanation, createdAt, updatedAt, nextReviewAt, stability?, difficulty?, lastReviewedAt?}`, key `sentenceCards`, id = `sentenceCardId(topicId, ruleId, sentence)` = `topic/rule/câu`. `addSentenceCard` (ôn lần đầu sau 1 ngày, thêm trùng thì bỏ qua, xoá tombstone), `removeSentenceCard` (ghi `recordDeletion`), `getDueSentenceCards`, `reviewSentenceCard(id, quality)` dùng chung `fsrs()` với từ vựng. Không tính vào số từ, `/today` chưa đếm thẻ câu.
+- `cefr.ts`: `CEFR_LEVELS`, `CefrLevel`, `isCefrLevel` (re-exported by `grammar-roadmap.ts`), `CEFR_WORD_HINT` (mô tả từ mỗi bậc, dùng trong prompt `generateWords` khi có `level`). Tách riêng để trang `/` không tải cả lộ trình ngữ pháp.
 - `word-lookup.ts` ("Tra từ", dùng chung API và trang): `LOOKUP_MODES`, `isLookupMode`, `MODE_INFO` (nhãn, câu dẫn, `contexts`), `LookupResult {word, partOfSpeech, ipa{uk?,us?}, meaning, level?, usages[{context,note,example,translation}], collocations, wordFamily[{form,pos}], mistakes[{wrong,right,note}], synonyms}`, `toLookupResult(raw)` (cắt khoảng trắng, bỏ mục hỏng, loại trùng; null nếu thiếu nghĩa hoặc câu ví dụ), `MAX_WORD_CHARS` 60, lịch sử `getLookupHistory` / `findLookup` / `saveLookup` / `lookupId`.
 - `grammar-bookmarks.ts`: key `grammarBookmarks`; `getBookmarks`, `isBookmarked`, `toggleBookmark(topicId, subRuleId)`.
 
@@ -302,8 +304,9 @@ Key `examTagAccuracies` — `{tag, correct, total}[]`. `recordTagResult`, `getTa
 | Key | Type | Purpose |
 |---|---|---|
 | `learningSessions` | `LearningSession[]` | Recent activity sessions from review, quizzes, exam, speaking (roleplay left after ≥1 turn counts as finished), writing, flashcard saves and translations; newest-first, max 500 |
-| `currentCards` | `{ langs, topic, words, concepts }` | Thẻ đang hiện ở `/`, khôi phục khi quay lại trang |
+| `currentCards` | `{ langs, topic, words, concepts, level? }` | Thẻ đang hiện ở `/`, khôi phục khi quay lại trang |
 | `learnedWords` | `LearnedWord[]` | All saved words |
+| `wordLevel` | `"A1"…"C2"` | Bậc CEFR chọn ở `/`; không có = Mọi bậc |
 | `wordBank` | `BankWord[]` | Từ đã sinh, tối đa 5.000; nguồn chặn trùng (bank + `learnedWords`), có `seenAt` |
 | `wordJob` | `WordJob \| null` | Job sinh trước đang chạy/dở; runtime, không vào backup, `clearAllData` xoá |
 | `dailyChallenge` | `DailyChallenge[]` | Full history |

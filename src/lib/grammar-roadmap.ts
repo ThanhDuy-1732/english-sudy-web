@@ -3,8 +3,8 @@ import { asArray } from "./safe-json";
 
 /** CEFR grammar roadmap: lesson list per level, AI-written theory cached per lesson, stars per lesson. */
 
-export const CEFR_LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"] as const;
-export type CefrLevel = (typeof CEFR_LEVELS)[number];
+import { CEFR_LEVELS, isCefrLevel, type CefrLevel } from "./cefr";
+export { CEFR_LEVELS, isCefrLevel, type CefrLevel };
 
 export type Difficulty = 1 | 2 | 3;
 export const DIFFICULTY_LABEL: Record<Difficulty, string> = { 1: "Dễ", 2: "Vừa", 3: "Khó" };
@@ -147,8 +147,6 @@ export const ROADMAP: RoadmapLesson[] = CEFR_LEVELS.flatMap((level) =>
 
 export const lessonsOf = (level: CefrLevel) => ROADMAP.filter((l) => l.level === level);
 export const findLesson = (id: string) => ROADMAP.find((l) => l.id === id);
-export const isCefrLevel = (value: unknown): value is CefrLevel =>
-  typeof value === "string" && (CEFR_LEVELS as readonly string[]).includes(value);
 
 // A quiz opened from the CEFR roadmap: ?lesson=<id>&d=1|2|3 (one lesson, earns stars) or ?level=A1 (level test).
 export type Roadmap =

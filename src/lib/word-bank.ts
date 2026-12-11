@@ -2,6 +2,7 @@ import { readStored } from "./safe-json";
 import { getLearnedWords, wordKey } from "./storage";
 import { langOf, type LearnLang } from "./languages";
 import { RANDOM_TOPIC } from "./topics";
+import type { CefrLevel } from "./cefr";
 
 export interface BankWord {
   word: string;
@@ -12,6 +13,7 @@ export interface BankWord {
   lang?: LearnLang;            // missing = English
   reading?: string;
   conceptId?: string;          // words with the same meaning in other languages share it
+  level?: CefrLevel;           // set when generated for a chosen CEFR level
 }
 
 /** One meaning with a word per language, generated together. */
@@ -96,12 +98,14 @@ export function addBankWords(entries: BankWord[]): { added: number; persisted: b
   }
 }
 
-export function getUnseen(topic: string, limit: number, lang: LearnLang = "en"): BankWord[] {
+/** `level` keeps only words generated for that CEFR level; omitted = every word. */
+export function getUnseen(topic: string, limit: number, lang: LearnLang = "en", level?: CefrLevel): BankWord[] {
   const learned = learnedKeys();
   return getBank()
     .filter(
       (entry) =>
-        !entry.seenAt && entry.topic === topic && langOf(entry) === lang && !learned.has(keyOf(entry))
+        !entry.seenAt && entry.topic === topic && langOf(entry) === lang && !learned.has(keyOf(entry)) &&
+        (!level || entry.level === level)
     )
     .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt))
     .slice(0, limit);
@@ -125,20 +129,21 @@ function markSeen(keys: Set<string>): void {
   }
 }
 
-export function takeUnseen(topic: string, limit: number): BankWord[] {
-  const picked = getUnseen(topic, limit);
+export function takeUnseen(topic: string, limit: number, level?: CefrLevel): BankWord[] {
+  const picked = getUnseen(topic, limit, "en", level);
   markBankWordsSeen(picked.map((entry) => entry.word));
   return picked;
 }
 
-export function countBank(topic?: string, lang: LearnLang = "en"): number {
+export function countBank(topic?: string, lang: LearnLang = "en", level?: CefrLevel): number {
   const learned = learnedKeys();
   return getBank().filter(
     (entry) =>
       !entry.seenAt &&
       (!topic || entry.topic === topic) &&
       langOf(entry) === lang &&
-      !learned.has(keyOf(entry))
+      !learned.has(keyOf(entry)) &&
+      (!level || entry.level === level)
   ).length;
 }
 

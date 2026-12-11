@@ -165,3 +165,10 @@ test("invalid langs → 400", async () => {
   const res = await post({ topic: "TOEIC", langs: ["fr"] });
   expect(res.status).toBe(400);
 });
+
+test("passes a valid CEFR level to generateWords and drops an unknown one", async () => {
+  await post({ topic: "TOEIC", level: "B2" });
+  expect(mockGenerateWords.mock.calls.at(-1)![2]).toMatchObject({ level: "B2" });
+  await post({ topic: "TOEIC", level: "Z9" });
+  expect(mockGenerateWords.mock.calls.at(-1)![2]).not.toHaveProperty("level");
+});

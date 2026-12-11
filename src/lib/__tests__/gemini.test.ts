@@ -240,3 +240,11 @@ test("generateConcepts names Japanese and Korean in English", async () => {
   expect(prompt).toContain("- ko: Korean.");
   expect(prompt).not.toContain("日本語");
 });
+
+test("generateWords asks for one CEFR level only when given", async () => {
+  const mockFn = jest.fn().mockResolvedValue('[{"word":"ubiquitous","meaning":"phổ biến"}]');
+  await generateWords("TOEIC", mockFn, { level: "C1" });
+  expect(mockFn.mock.calls[0][0]).toContain("CEFR level C1");
+  await generateWords("TOEIC", mockFn);
+  expect(mockFn.mock.calls[1][0]).not.toContain("CEFR");
+});

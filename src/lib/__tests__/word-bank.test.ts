@@ -218,3 +218,12 @@ test("an empty batch explains the real cause", () => {
   expect(emptyBatchMessage(20, false)).toBe("Bộ nhớ trình duyệt đã đầy nên chưa lưu được từ mới. Hãy xuất file sao lưu rồi xoá bớt dữ liệu trong Cài đặt.");
   expect(emptyBatchMessage(20, true)).toBe("Chủ đề này đã cạn từ mới. Thử chủ đề khác.");
 });
+
+test("a CEFR level keeps only words generated for that level; no level keeps them all", () => {
+  addBankWords([bankWord("cat", "TOEIC", { level: "A1" }), bankWord("ubiquitous", "TOEIC", { level: "C1" }), bankWord("desk")]);
+  expect(getUnseen("TOEIC", 5, "en", "C1").map((w) => w.word)).toEqual(["ubiquitous"]);
+  expect(countBank("TOEIC", "en", "A1")).toBe(1);
+  expect(countBank("TOEIC")).toBe(3);
+  expect(takeUnseen("TOEIC", 5, "A1").map((w) => w.word)).toEqual(["cat"]);
+  expect(getUnseen("TOEIC", 5).map((w) => w.word)).toEqual(["ubiquitous", "desk"]);
+});
