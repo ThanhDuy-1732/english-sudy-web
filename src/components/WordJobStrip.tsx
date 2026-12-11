@@ -30,7 +30,7 @@ export function WordJobStrip({
   const percent = job.target > 0 ? Math.min(100, Math.round((count / job.target) * 100)) : 0;
   const progress = `${FORMAT.format(count)}/${FORMAT.format(job.target)}`;
   // Several languages count meanings (one meaning is a word in each language), as the bank panel does.
-  const unit = isEnglishOnly(job.langs ?? ["en"]) ? "từ" : "nghĩa";
+  const unit = isEnglishOnly(job.langs ?? ["en"]) ? (job.level ? `từ ${job.level}` : "từ") : "nghĩa";
 
   return (
     <div className="border-b border-rule bg-marker/15 px-4 py-2" aria-live="polite">

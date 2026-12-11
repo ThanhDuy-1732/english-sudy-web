@@ -164,9 +164,9 @@ export function getUnseenConcepts(topic: string, langs: LearnLang[], limit: numb
     .map(({ concept }) => concept);
 }
 
-/** English only counts words (as before multi-language); several languages count complete concepts. */
-export function countAvailable(topic: string, langs: LearnLang[]): number {
-  return isEnglishOnly(langs) ? countBank(topic) : countConcepts(topic, langs);
+/** English only counts words (of `level` when given); several languages count complete concepts (no levels). */
+export function countAvailable(topic: string, langs: LearnLang[], level?: CefrLevel): number {
+  return isEnglishOnly(langs) ? countBank(topic, "en", level) : countConcepts(topic, langs);
 }
 
 export function isEnglishOnly(langs: LearnLang[]): boolean {

@@ -14,7 +14,7 @@ Next.js 15 App Router · React 19 · TypeScript · Tailwind CSS · Jest (jsdom) 
 
 | Route | File | Purpose |
 |---|---|---|
-| `/` | `src/app/page.tsx` | Generate & study flashcards; serves unseen words from the local word bank before calling AI, plus a "Tạo trước" job panel. The cards on screen are kept in `currentCards` (restored when the languages match, flip progress restarts at 0); saving a card logs a `vocabulary` activity. English only: "Bậc CEFR" (`Segmented`: Mọi bậc / A1–C2, remembered in `wordLevel`). A chosen level is sent to `/api/generate-words`, tagged on the new bank words, and only words of that level are served from the bank (`getUnseen`/`takeUnseen` with `level`); the cards show "chủ đề · Bậc X"; the "Tạo trước" panel is hidden because bulk jobs make words of any level. Changing level clears the cards like changing topic |
+| `/` | `src/app/page.tsx` | Generate & study flashcards; serves unseen words from the local word bank before calling AI, plus a "Tạo trước" job panel. The cards on screen are kept in `currentCards` (restored when the languages match, flip progress restarts at 0); saving a card logs a `vocabulary` activity. English only: "Bậc CEFR" (`Segmented`: Mọi bậc / A1–C2, remembered in `wordLevel`). A chosen level is sent to `/api/generate-words`, tagged on the new bank words, and only words of that level are served from the bank (`getUnseen`/`takeUnseen` with `level`); the cards show "chủ đề · Bậc X"; the "Tạo trước" panel (`WordBankPanel level`) pre-generates and counts words of that level. Changing level clears the cards like changing topic |
 | `/history` | `src/app/history/page.tsx` | Browse saved words, filter by topic/mastery; mỗi từ hiện phiên âm (`reading`) + câu ví dụ, nút 🔊 đọc từ (`speakCode`, giọng `LANG_INFO[lang].voice`); từ chưa có `reading` thì lần nghe đầu gọi `/api/pronounce` rồi lưu lại qua `updateLearnedWord` (en: `UK /…/ · US /…/` khi khác nhau) |
 | `/activity` | `src/app/activity/page.tsx` | Completed learning sessions grouped by local date, with type, duration, and accuracy; shows "Đang tải…" until localStorage is read (never the empty state from server HTML) |
 | `/review` | `src/app/review/page.tsx` | "Tưới vườn": spaced-repetition review of due words (passes `learned` to `Flashcard`) and, below them, due grammar sentence cards (`getDueSentenceCards`, `SentenceReviewCard`, section "Câu ngữ pháp", not filtered by language chips; both count in the same session and summary "Tổng số thẻ"; the keyboard hint shows only when there are word cards); records a learning session and shows a quality-count summary after the last card |
@@ -161,6 +161,7 @@ interface WordJob {
   updatedAt: string;
   lastError?: string;
   lock?: { tabId: string; heartbeatAt: string };
+  level?: CefrLevel;   // English only: bulk words for this CEFR level, tagged on the bank words
 }
 ```
 
@@ -600,7 +601,7 @@ Không cần server. `studyNudge(reminderTime, now?)` trả `{ dueWords, dueSent
 
 ### `WordJobContext` (`src/contexts/WordJobContext.tsx`)
 
-Mount trong `ProviderContextProvider` (cần `useApiFetch`) và ngoài `TimerContextProvider`. `useWordJob()` trả `{ job, count, wordsPerMinute, isOwner, startJob, pauseJob, resumeJob, cancelJob }`. Vòng lặp chạy qua `runWordJob`; `fetchBatch` gọi `/api/generate-words` với `exclude`/`count`/`knownCount` và `AbortController`. Job dở của lần mở trước trở về `paused` (khoá cũ, hoặc khoá của chính tab sau reload — `tabId` giữ trong `sessionStorage`) để người dùng bấm "Chạy tiếp"; tab khác thấy heartbeat mới thì chỉ hiển thị tiến trình.
+Mount trong `ProviderContextProvider` (cần `useApiFetch`) và ngoài `TimerContextProvider`. `useWordJob()` trả `{ job, count, wordsPerMinute, isOwner, startJob(topic, target, langs?, level?), pauseJob, resumeJob, cancelJob }`. `level` (chỉ tiếng Anh) được gửi lên API, gắn vào từ mới và dùng khi đếm (`countAvailable(topic, langs, level)`); bảng của bậc khác không coi job đó là của mình; thanh tiến trình ghi "từ B1". Vòng lặp chạy qua `runWordJob`; `fetchBatch` gọi `/api/generate-words` với `exclude`/`count`/`knownCount` và `AbortController`. Job dở của lần mở trước trở về `paused` (khoá cũ, hoặc khoá của chính tab sau reload — `tabId` giữ trong `sessionStorage`) để người dùng bấm "Chạy tiếp"; tab khác thấy heartbeat mới thì chỉ hiển thị tiến trình.
 
 ### `TimerContext` (`src/contexts/TimerContext.tsx`)
 

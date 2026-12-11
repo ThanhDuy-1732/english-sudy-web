@@ -1,4 +1,6 @@
 import type { LearnLang } from "./languages";
+import type { CefrLevel } from "./cefr";
+
 export type WordJobStatus = "running" | "paused" | "done" | "error";
 
 export interface WordJobLock {
@@ -11,6 +13,7 @@ export interface WordJob {
   topic: string;
   target: number;
   langs?: LearnLang[];          // missing = English only (jobs from before multi-language)
+  level?: CefrLevel;            // English only: words made for this CEFR level; missing = any level
   status: WordJobStatus;
   createdAt: string;
   updatedAt: string;

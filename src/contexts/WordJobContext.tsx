@@ -12,6 +12,7 @@ import {
 import { useApiFetch } from "@/lib/useApiFetch";
 import { addBankWords, addConcepts, countAvailable, isEnglishOnly, pickExcludeSample, WORD_BANK_KEY, type Concept } from "@/lib/word-bank";
 import type { LearnLang } from "@/lib/languages";
+import type { CefrLevel } from "@/lib/cefr";
 import {
   clearJob,
   createRateWindow,
@@ -28,8 +29,8 @@ import { runWordJob, type JobRunReason, type JobWord } from "@/lib/word-job-runn
 
 
 /** Words (English job) or complete concepts (several languages) available for a job's topic. */
-function jobCount(job: { topic: string; langs?: LearnLang[] }): number {
-  return countAvailable(job.topic, job.langs ?? ["en"]);
+function jobCount(job: { topic: string; langs?: LearnLang[]; level?: CefrLevel }): number {
+  return countAvailable(job.topic, job.langs ?? ["en"], job.level);
 }
 
 export interface WordJobContextValue {
@@ -38,7 +39,8 @@ export interface WordJobContextValue {
   wordsPerMinute: number;
   /** This tab may control the job (it holds the lock, or the job is not running). */
   isOwner: boolean;
-  startJob(topic: string, target: number, langs?: LearnLang[]): void;
+  /** `level` (English only) makes and counts words of that CEFR level. */
+  startJob(topic: string, target: number, langs?: LearnLang[], level?: CefrLevel): void;
   pauseJob(): void;
   resumeJob(): void;
   cancelJob(): void;
@@ -176,7 +178,7 @@ export function WordJobProvider({ children }: { children: ReactNode }) {
               try {
                 const res = await fetchWithProvider(
                   "/api/generate-words",
-                  { topic: initial.topic, exclude, count: size, knownCount },
+                  { topic: initial.topic, exclude, count: size, knownCount, ...(initial.level ? { level: initial.level } : {}) },
                   { signal: controller.signal }
                 );
                 if (!res.ok) return failure(res);
@@ -201,6 +203,7 @@ export function WordJobProvider({ children }: { children: ReactNode }) {
                   ...word,
                   topic: initial.topic,
                   createdAt: new Date().toISOString(),
+                  ...(initial.level ? { level: initial.level } : {}),
                 }))
               ),
             pickExclude: () => pickExcludeSample(initial.topic),
@@ -238,11 +241,13 @@ export function WordJobProvider({ children }: { children: ReactNode }) {
   );
 
   const startJob = useCallback(
-    (topic: string, target: number, langs?: LearnLang[]) => {
+    (topic: string, target: number, langs?: LearnLang[], level?: CefrLevel) => {
       const current = getJob();
       if (current && current.status === "running" && !isLockStale(current.lock)) return;
+      const english = !langs || isEnglishOnly(langs);
       const next: WordJob = {
-        ...makeJob(topic, target, new Date(), langs && !isEnglishOnly(langs) ? langs : undefined),
+        ...makeJob(topic, target, new Date(), english ? undefined : langs),
+        ...(english && level ? { level } : {}),
         lock: { tabId: tabId.current, heartbeatAt: new Date().toISOString() },
       };
       setWordsPerMinute(0);
@@ -251,7 +256,7 @@ export function WordJobProvider({ children }: { children: ReactNode }) {
         setCount(0);
         return;
       }
-      setCount(countAvailable(topic, langs ?? ["en"]));
+      setCount(jobCount(next));
       run(next);
     },
     [persist, run]

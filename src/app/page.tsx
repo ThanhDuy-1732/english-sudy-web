@@ -303,8 +303,7 @@ export default function HomePage() {
         </p>
       )}
 
-      {/* Bulk pre-generation makes words of any level, so it belongs to "Mọi bậc" only. */}
-      {(multi || !level) && <WordBankPanel topic={topic} langs={langs} />}
+      <WordBankPanel topic={topic} langs={langs} level={multi ? undefined : level} />
 
       <section aria-label="Thử thách hằng ngày" className="panel mt-6 flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:gap-6">
         <p className="shrink-0 text-sm text-muted">

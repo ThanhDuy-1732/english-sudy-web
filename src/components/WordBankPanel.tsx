@@ -4,22 +4,26 @@ import { useEffect, useState } from "react";
 import { useWordJob } from "@/contexts/WordJobContext";
 import { countAvailable, isEnglishOnly, sameLangs } from "@/lib/word-bank";
 import type { LearnLang } from "@/lib/languages";
+import type { CefrLevel } from "@/lib/cefr";
 
 const FORMAT = new Intl.NumberFormat("vi-VN");
 const TARGETS = [100, 300, 1000];
 
-export function WordBankPanel({ topic, langs = ["en"] }: { topic: string; langs?: LearnLang[] }) {
+/** `level` (English only) pre-generates and counts words of that CEFR level, as "Gieo 5 từ mới" serves them. */
+export function WordBankPanel({ topic, langs = ["en"], level }: { topic: string; langs?: LearnLang[]; level?: CefrLevel }) {
   const { job, count, isOwner, startJob } = useWordJob();
   const [target, setTarget] = useState(1000);
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => setMounted(true), []);
 
-  const available = mounted ? countAvailable(topic, langs) : 0;
+  const english = isEnglishOnly(langs);
+  const lvl = english ? level : undefined;
+  const available = mounted ? countAvailable(topic, langs, lvl) : 0;
   // Several languages count meanings: one meaning is a word in each language.
-  const unit = isEnglishOnly(langs) ? "từ" : "nghĩa";
-  // A job belongs to this panel only for the same topic and the same languages.
-  const mine = Boolean(job && job.topic === topic && sameLangs(job.langs, langs));
+  const unit = english ? (lvl ? `từ ${lvl}` : "từ") : "nghĩa";
+  // A job belongs to this panel only for the same topic, languages and level.
+  const mine = Boolean(job && job.topic === topic && sameLangs(job.langs, langs) && job.level === lvl);
   const busy = Boolean(job && job.status === "running" && (!isOwner || !mine));
   const done = mine && job?.status === "done";
   const paused = mine && job?.status === "paused";
@@ -54,7 +58,7 @@ export function WordBankPanel({ topic, langs = ["en"] }: { topic: string; langs?
           ))}
           <button
             type="button"
-            onClick={() => startJob(topic, target, langs)}
+            onClick={() => startJob(topic, target, langs, lvl)}
             disabled={busy}
             className="btn btn-primary px-4 text-sm disabled:cursor-not-allowed disabled:opacity-50"
           >

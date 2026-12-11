@@ -35,7 +35,7 @@ test("bấm Bắt đầu gọi startJob với chủ đề và mốc đang chọn
   const startJob = mockJob();
   render(<WordBankPanel topic="TOEIC" />);
   fireEvent.click(screen.getByRole("button", { name: "Bắt đầu" }));
-  expect(startJob).toHaveBeenCalledWith("TOEIC", 1000, ["en"]);
+  expect(startJob).toHaveBeenCalledWith("TOEIC", 1000, ["en"], undefined);
 });
 
 test("chọn mốc 300 rồi Bắt đầu dùng đúng mốc", () => {
@@ -43,7 +43,7 @@ test("chọn mốc 300 rồi Bắt đầu dùng đúng mốc", () => {
   render(<WordBankPanel topic="IELTS" />);
   fireEvent.click(screen.getByRole("button", { name: "300" }));
   fireEvent.click(screen.getByRole("button", { name: "Bắt đầu" }));
-  expect(startJob).toHaveBeenCalledWith("IELTS", 300, ["en"]);
+  expect(startJob).toHaveBeenCalledWith("IELTS", 300, ["en"], undefined);
 });
 
 test("job cùng chủ đề nhưng khác ngôn ngữ không được coi là của bảng này", () => {
@@ -62,4 +62,22 @@ test("job đúng chủ đề và ngôn ngữ (thứ tự khác) vẫn là của 
   mockJob({ job: { id: "j1", topic: "TOEIC", target: 300, status: "done", langs: ["zh", "en"], createdAt: "", updatedAt: "" } });
   render(<WordBankPanel topic="TOEIC" langs={["en", "zh"]} />);
   expect(screen.getByText(/Đã đủ 300 nghĩa/)).toBeInTheDocument();
+});
+
+test("a CEFR level counts only that level's words and starts a job for that level", () => {
+  localStorage.setItem("wordBank", JSON.stringify([
+    { word: "cat", meaning: "", topic: "TOEIC", createdAt: "2026-11-01T00:00:00.000Z", level: "A1" },
+    { word: "desk", meaning: "", topic: "TOEIC", createdAt: "2026-11-01T00:00:00.000Z" },
+  ]));
+  const startJob = mockJob();
+  render(<WordBankPanel topic="TOEIC" level="A1" />);
+  expect(screen.getByText(/từ A1 chưa/)).toHaveTextContent("Ngân hàng: 1 từ A1 chưa học");
+  fireEvent.click(screen.getByRole("button", { name: "Bắt đầu" }));
+  expect(startJob).toHaveBeenCalledWith("TOEIC", 1000, ["en"], "A1");
+});
+
+test("a job for another level is not this panel's", () => {
+  mockJob({ job: { id: "j1", topic: "TOEIC", target: 300, status: "done", level: "B2", createdAt: "", updatedAt: "" } });
+  render(<WordBankPanel topic="TOEIC" level="A1" />);
+  expect(screen.queryByText(/Đã đủ/)).not.toBeInTheDocument();
 });
