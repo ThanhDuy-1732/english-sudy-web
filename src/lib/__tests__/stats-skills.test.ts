@@ -18,7 +18,9 @@ it("weeklyBands returns empty array when no data", () => {
   expect(weeklyBands()).toEqual([]);
 });
 
-it("weeklyBands groups records by ISO week", () => {
+it("weeklyBands groups records by ISO week, within the last N weeks", () => {
+  // weeklyBands looks back from now; pin now so the fixed record date stays inside the window.
+  jest.useFakeTimers({ now: new Date("2026-09-20T00:00:00.000Z") });
   mockGetSpeaking.mockReturnValue([{
     id: "a", mode: "ielts_p2", prompt: "p", transcript: "t", durationSec: 60,
     feedback: {
@@ -32,6 +34,11 @@ it("weeklyBands groups records by ISO week", () => {
   expect(result.length).toBeGreaterThan(0);
   const week = result.find((w) => w.week === "2026-W38");
   expect(week?.speaking).toBeCloseTo(6.5, 1);
+
+  // 13 weeks later the record is outside a 12-week window.
+  jest.setSystemTime(new Date("2026-12-20T00:00:00.000Z"));
+  expect(weeklyBands(12)).toEqual([]);
+  jest.useRealTimers();
 });
 
 it("skillRadar returns null for skills with no data", () => {
