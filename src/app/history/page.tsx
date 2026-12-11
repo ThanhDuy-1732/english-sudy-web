@@ -7,6 +7,7 @@ import Segmented from "@/components/Segmented";
 import Plant, { STAGE_NAMES, growthStage } from "@/components/Plant";
 import StageCensus from "@/components/StageCensus";
 import { topicLabel } from "@/lib/topics";
+import { CEFR_LEVELS } from "@/lib/cefr";
 import { LANG_INFO, LEARN_LANGS, langOf, type LearnLang } from "@/lib/languages";
 import {
   deleteLearnedWord,
@@ -22,6 +23,7 @@ export default function HistoryPage() {
   const [words, setWords] = useState<LearnedWord[]>([]);
   const [filter, setFilter] = useState("Tất cả");
   const [masteryFilter, setMasteryFilter] = useState<"all" | "weak">("all");
+  const [levelFilter, setLevelFilter] = useState("all");
   const [langFilter, setLangFilter] = useState<"all" | LearnLang>("all");
   const [now, setNow] = useState(0);
   const { settings } = useVoiceSettings();
@@ -59,9 +61,14 @@ export default function HistoryPage() {
 
   const topics = ["Tất cả", ...Array.from(new Set(words.map((word) => word.topic)))];
   const presentLangs = LEARN_LANGS.filter((lang) => words.some((word) => langOf(word) === lang));
+  // Only levels some word has; words saved without a level show under "Tất cả" only.
+  const presentLevels = CEFR_LEVELS.filter((level) => words.some((word) => word.level === level));
+  // Deleting a level's last word drops its chip; fall back to every level instead of an empty list.
+  const level = (presentLevels as string[]).includes(levelFilter) ? levelFilter : "all";
   const filtered = words
     .filter((word) => langFilter === "all" || langOf(word) === langFilter)
     .filter((word) => filter === "Tất cả" || word.topic === filter)
+    .filter((word) => level === "all" || word.level === level)
     .filter((word) => masteryFilter === "all" || (word.mastery ?? 0) < 3);
   const isDue = (word: LearnedWord) => now > 0 && new Date(word.nextReviewAt ?? 0).getTime() <= now;
   const dueCount = words.filter(isDue).length;
@@ -96,6 +103,14 @@ export default function HistoryPage() {
           />
         )}
         <Segmented label="Chủ đề" value={filter} onChange={setFilter} options={topics.map((topic) => ({ value: topic, label: topicLabel(topic) }))} />
+        {presentLevels.length > 0 && (
+          <Segmented
+            label="Bậc"
+            value={level}
+            onChange={setLevelFilter}
+            options={[{ value: "all", label: "Mọi bậc" }, ...presentLevels.map((level) => ({ value: level, label: level }))]}
+          />
+        )}
         <button
           type="button"
           onClick={() => setMasteryFilter((current) => (current === "all" ? "weak" : "all"))}
