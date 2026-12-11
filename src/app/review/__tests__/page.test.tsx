@@ -104,3 +104,21 @@ test("one language due: no chips", async () => {
   await waitFor(() => expect(screen.getByRole("button", { name: "Xem nghĩa của one" })).toBeInTheDocument());
   expect(screen.queryByRole("group", { name: "Ngôn ngữ cần ôn" })).toBeNull();
 });
+
+test("due grammar sentences are reviewed alongside words and count in the session", async () => {
+  localStorage.setItem("sentenceCards", JSON.stringify([{
+    id: "tenses/be/I am here.", sentence: "I am here.", topicId: "tenses", topicName: "Tenses", ruleId: "be",
+    ruleName: "To be", formula: "S + am/is/are", explanation: "States.",
+    createdAt: "2026-07-14T00:00:00.000Z", updatedAt: "2026-07-14T00:00:00.000Z", nextReviewAt: "2026-07-15T00:00:00.000Z",
+  }]));
+  render(<ReviewPage />);
+  expect(await screen.findByText("I am here.")).toBeInTheDocument();
+  expect(screen.getByText(/1 cây cần tưới/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Câu này dùng quy tắc gì?" }));
+  expect(screen.getByText("S + am/is/are")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Dễ" }));
+
+  expect(await screen.findByRole("heading", { name: "Ôn tập xong!" })).toBeInTheDocument();
+  expect(getSessions()[0]).toMatchObject({ type: "review", totalItems: 1, correctItems: 1 });
+  expect(JSON.parse(localStorage.getItem("sentenceCards")!)[0].stability).toBeGreaterThan(0);
+});

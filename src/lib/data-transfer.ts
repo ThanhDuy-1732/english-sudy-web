@@ -129,9 +129,12 @@ function incomingWins(key: string, local: Item, incoming: Item): boolean {
   return stamp(incoming) > stamp(local);
 }
 
+// Lists not named in IDENTITY are keyed by their string `id`.
+const identityOf = (key: string) => IDENTITY[key] ?? ((x: Item) => (typeof x.id === "string" ? x.id : JSON.stringify(x)));
+
 function mergeList(key: string, local: unknown[], incoming: unknown[]): unknown[] {
   if ([...local, ...incoming].every((x) => typeof x === "string")) return [...new Set([...local, ...incoming])];
-  const identity = IDENTITY[key] ?? ((x: Item) => (typeof x.id === "string" ? x.id : JSON.stringify(x)));
+  const identity = identityOf(key);
   const merged = new Map<string, unknown>();
   for (const item of local) merged.set(isRecord(item) ? identity(item) : JSON.stringify(item), item);
   for (const item of incoming) {
@@ -143,7 +146,7 @@ function mergeList(key: string, local: unknown[], incoming: unknown[]): unknown[
   return NEWEST_FIRST.has(key) ? result.sort((a, b) => stamp(b as Item) - stamp(a as Item)) : result;
 }
 
-const idOf = (key: string, item: unknown) => (isRecord(item) ? (IDENTITY[key]?.(item) ?? "") : String(item));
+const idOf = (key: string, item: unknown) => (isRecord(item) ? identityOf(key)(item) : String(item));
 
 /** "apply" drops listed items deleted after their last change; "restore" marks listed items as no longer deleted. */
 function settleDeletions(mode: "apply" | "restore"): boolean {

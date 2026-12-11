@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import Link from "next/link";
 import { type GrammarTopic, type SubRule } from "@/lib/grammar-data";
 import GrammarExercise, { type Exercise } from "./GrammarExercise";
 import { isBookmarked, toggleBookmark } from "@/lib/grammar-bookmarks";
+import { addSentenceCard, getSentenceCards, removeSentenceCard, sentenceCardId } from "@/lib/sentence-cards";
 
 export default function GrammarContent({ topic }: { topic: GrammarTopic }) {
   const [aiExamples, setAiExamples] = useState<Record<string, string[]>>({});
@@ -15,6 +16,26 @@ export default function GrammarContent({ topic }: { topic: GrammarTopic }) {
   const [bookmarks, setBookmarks] = useState<Set<string>>(
     () => new Set(topic.rules.filter((r) => isBookmarked(topic.id, r.id)).map((r) => r.id))
   );
+
+  // Ids of example sentences already in the review deck; read after mount so server HTML matches.
+  const [inDeck, setInDeck] = useState<Set<string>>(new Set());
+  useEffect(() => setInDeck(new Set(getSentenceCards().map((c) => c.id))), [topic.id]);
+
+  function toggleSentence(rule: SubRule, sentence: string) {
+    const id = sentenceCardId(topic.id, rule.id, sentence);
+    const next = new Set(inDeck);
+    if (next.has(id)) {
+      removeSentenceCard(id);
+      next.delete(id);
+    } else {
+      addSentenceCard({
+        sentence, topicId: topic.id, topicName: topic.name, ruleId: rule.id, ruleName: rule.name,
+        formula: rule.formula, explanation: rule.explanation,
+      });
+      next.add(id);
+    }
+    setInDeck(next);
+  }
 
   const handleToggleBookmark = useCallback((ruleId: string) => {
     const now = toggleBookmark(topic.id, ruleId);
@@ -97,22 +118,32 @@ export default function GrammarContent({ topic }: { topic: GrammarTopic }) {
           <p className="mb-4 text-sm leading-6 text-muted">{rule.explanation}</p>
 
           <ul className="mb-4 space-y-1.5">
-            {rule.examples.map((example) => (
-              <li
-                key={example}
-                className="font-en text-[15px] leading-7 text-ink before:mr-2 before:text-primary before:content-['–']"
-              >
-                {example}
-              </li>
-            ))}
-            {(aiExamples[rule.id] ?? []).map((example) => (
-              <li
-                key={`ai-${example}`}
-                className="text-sm italic text-ink/80 before:mr-2 before:text-primary-text before:content-['>']"
-              >
-                {example}
-              </li>
-            ))}
+            {[
+              ...rule.examples.map((example) => ({ example, ai: false })),
+              ...(aiExamples[rule.id] ?? []).map((example) => ({ example, ai: true })),
+            ].map(({ example, ai }) => {
+              const saved = inDeck.has(sentenceCardId(topic.id, rule.id, example));
+              return (
+                <li key={`${ai ? "ai-" : ""}${example}`} className="flex items-start gap-3">
+                  <span className={`min-w-0 flex-1 ${ai
+                    ? "text-sm italic text-ink/80 before:mr-2 before:text-primary-text before:content-['>']"
+                    : "font-en text-[15px] leading-7 text-ink before:mr-2 before:text-primary before:content-['–']"}`}>
+                    {example}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => toggleSentence(rule, example)}
+                    aria-pressed={saved}
+                    aria-label={saved ? `Bỏ khỏi ôn tập: ${example}` : `Thêm vào ôn tập: ${example}`}
+                    className={`min-h-9 shrink-0 rounded-xl px-2.5 text-xs font-medium transition-colors ${saved
+                      ? "bg-ok-soft text-ok"
+                      : "bg-ink/5 text-muted hover:text-primary-text"}`}
+                  >
+                    {saved ? "✓ Ôn tập" : "+ Ôn tập"}
+                  </button>
+                </li>
+              );
+            })}
           </ul>
 
           <div className="flex flex-wrap gap-2">

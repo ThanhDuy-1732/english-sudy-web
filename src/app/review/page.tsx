@@ -7,6 +7,8 @@ import { useRouter } from "next/navigation";
 import { getWordsForReview, type LearnedWord } from "@/lib/storage";
 import { startSession, finishSession, cancelSession } from "@/lib/sessions";
 import Flashcard from "@/components/Flashcard";
+import SentenceReviewCard from "@/components/SentenceReviewCard";
+import { getDueSentenceCards, type SentenceCard } from "@/lib/sentence-cards";
 import { LANG_INFO, LEARN_LANGS, getLearningLanguages, langOf, type LearnLang } from "@/lib/languages";
 
 interface ReviewSummary {
@@ -21,6 +23,8 @@ interface ReviewSummary {
 export default function ReviewPage() {
   const router = useRouter();
   const [words, setWords] = useState<LearnedWord[]>([]);
+  // Grammar example sentences from "+ Ôn tập"; not tied to a learning language.
+  const [sentences, setSentences] = useState<SentenceCard[]>([]);
   // Languages with due words, and which of them are being reviewed (learning languages first).
   const [dueLangs, setDueLangs] = useState<LearnLang[]>([]);
   const [active, setActive] = useState<LearnLang[]>([]);
@@ -36,13 +40,15 @@ export default function ReviewPage() {
     const learning = getLearningLanguages().filter((lang) => present.includes(lang));
     const chosen = learning.length > 0 ? learning : present;
     const due = getWordsForReview(chosen);
+    const dueSentences = getDueSentenceCards();
     setDueLangs(present);
     setActive(chosen);
     setWords(due);
-    if (due.length > 0 && !sessionIdRef.current) {
+    setSentences(dueSentences);
+    if (due.length + dueSentences.length > 0 && !sessionIdRef.current) {
       sessionIdRef.current = startSession("review");
       startTimeRef.current = Date.now();
-      countsRef.current = { again: 0, hard: 0, good: 0, easy: 0, total: due.length };
+      countsRef.current = { again: 0, hard: 0, good: 0, easy: 0, total: due.length + dueSentences.length };
     }
     return () => {
       if (sessionIdRef.current) {
@@ -59,8 +65,10 @@ export default function ReviewPage() {
     else countsRef.current.easy++;
 
     const remaining = getWordsForReview(active);
+    const remainingSentences = getDueSentenceCards();
     setWords(remaining);
-    if (remaining.length === 0 && sessionIdRef.current) {
+    setSentences(remainingSentences);
+    if (remaining.length + remainingSentences.length === 0 && sessionIdRef.current) {
       const counts = countsRef.current;
       // Chips can change the queue mid-session, so the total is what was actually graded.
       counts.total = counts.again + counts.hard + counts.good + counts.easy;
@@ -85,14 +93,14 @@ export default function ReviewPage() {
           <h1 className="page-title mb-6">Ôn tập xong!</h1>
           <div className="mb-6 space-y-3 panel p-6 text-left">
             {([
-              ["Tổng số từ", summary.total],
+              ["Tổng số thẻ", summary.total],
               ["Quên", summary.again],
               ["Khó", summary.hard],
               ["Được", summary.good],
               ["Dễ", summary.easy],
               ["Độ chính xác", `${accuracy}%`],
               ["Thời gian", `${minutes}:${seconds}`],
-              ["Cần ôn tiếp", getWordsForReview().length],
+              ["Cần ôn tiếp", getWordsForReview().length + getDueSentenceCards().length],
             ] as const).map(([label, value]) => (
               <div className="flex justify-between" key={label}>
                 <span className="text-muted">{label}</span>
@@ -112,7 +120,7 @@ export default function ReviewPage() {
     );
   }
 
-  if (words.length === 0) {
+  if (words.length === 0 && sentences.length === 0) {
     return (
       <main className="page">
         <div className="mx-auto max-w-2xl text-center">
@@ -129,8 +137,8 @@ export default function ReviewPage() {
       <div>
         <div className="mb-8">
           <h1 className="page-title">Tưới vườn</h1>
-          <p className="page-lead">{words.length} cây cần tưới. Nhớ đúng thì cây lớn thêm một bậc và được hẹn ôn xa hơn.</p>
-          {shortcutsOn && (
+          <p className="page-lead">{words.length + sentences.length} cây cần tưới. Nhớ đúng thì cây lớn thêm một bậc và được hẹn ôn xa hơn.</p>
+          {shortcutsOn && words.length > 0 && (
             <p className="mt-3 hidden text-sm text-muted sm:block">
               Phím tắt cho thẻ đang viền xanh: <kbd className="rounded-md border border-rule bg-card px-1.5">Space</kbd> lật thẻ, <kbd className="rounded-md border border-rule bg-card px-1.5">1</kbd> Quên, <kbd className="rounded-md border border-rule bg-card px-1.5">2</kbd> Khó, <kbd className="rounded-md border border-rule bg-card px-1.5">3</kbd> Được, <kbd className="rounded-md border border-rule bg-card px-1.5">4</kbd> Dễ.
             </p>
@@ -182,6 +190,16 @@ export default function ReviewPage() {
             />
           ))}
         </div>
+        {sentences.length > 0 && (
+          <section className={words.length > 0 ? "mt-10" : ""}>
+            <h2 className="mb-4 text-lg font-semibold text-ink">Câu ngữ pháp ({sentences.length})</h2>
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {sentences.map((card) => (
+                <SentenceReviewCard key={card.id} card={card} onReviewed={handleReviewed} />
+              ))}
+            </div>
+          </section>
+        )}
       </div>
     </main>
   );
