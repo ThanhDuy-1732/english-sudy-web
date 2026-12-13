@@ -215,6 +215,15 @@ export function nextLesson(stars = getStars(), passedLevels = getPassedLevels())
   return ROADMAP.find((l) => !isDone(l, stars, passedLevels)) ?? null;
 }
 
+/**
+ * The CEFR level the learner is working on in the roadmap (the level of the next lesson,
+ * C2 once everything is done); null before any star or passed level test.
+ */
+export function roadmapLevel(stars = getStars(), passedLevels = getPassedLevels()): CefrLevel | null {
+  if (Object.keys(stars).length === 0 && passedLevels.length === 0) return null;
+  return nextLesson(stars, passedLevels)?.level ?? "C2";
+}
+
 // --- Theory cache -------------------------------------------------------------
 
 const THEORY_KEY = "grammarRoadmapTheory";

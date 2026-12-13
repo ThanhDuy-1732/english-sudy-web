@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import HomePage from "../page";
 import { getBank } from "@/lib/word-bank";
+import { markLevelPassed } from "@/lib/grammar-roadmap";
 
 const fetchWithProvider = jest.fn();
 jest.mock("@/lib/useApiFetch", () => ({ useApiFetch: () => ({ fetchWithProvider }) }));
@@ -39,4 +40,20 @@ test("Mọi bậc sends no level", async () => {
   await screen.findByText("eloquent");
   expect(fetchWithProvider.mock.calls[0][1]).not.toHaveProperty("level");
   expect(localStorage.getItem("wordLevel")).toBeNull();
+});
+
+test("offers the grammar roadmap level while new words are of any level", async () => {
+  markLevelPassed("A1");
+  markLevelPassed("A2");
+  render(<HomePage />);
+  fireEvent.click(await screen.findByRole("button", { name: "Học từ bậc B1" }));
+  expect(screen.getByRole("radio", { name: "B1" })).toHaveAttribute("aria-checked", "true");
+  expect(localStorage.getItem("wordLevel")).toBe("B1");
+  // Once a level is chosen the offer goes away.
+  expect(screen.queryByRole("button", { name: /Học từ bậc/ })).not.toBeInTheDocument();
+});
+
+test("no offer without grammar progress", () => {
+  render(<HomePage />);
+  expect(screen.queryByRole("button", { name: /Học từ bậc/ })).not.toBeInTheDocument();
 });

@@ -1,5 +1,5 @@
 import {
-  awardStars, CEFR_LEVELS, getPassedLevels, getStars, lessonsOf, markLevelPassed, nextLesson, parseRoadmap, passed,
+  awardStars, CEFR_LEVELS, roadmapLevel, getPassedLevels, getStars, lessonsOf, markLevelPassed, nextLesson, parseRoadmap, passed,
   ROADMAP, toLessonTheory,
 } from "../grammar-roadmap";
 
@@ -52,4 +52,16 @@ test("parseRoadmap reads lesson+difficulty or a level", () => {
   expect(parseRoadmap(`?lesson=${ROADMAP[0].id}&d=4`)).toBeNull();
   expect(parseRoadmap("?level=B2")).toEqual({ kind: "level", level: "B2" });
   expect(parseRoadmap("?level=D1")).toBeNull();
+});
+
+test("roadmapLevel is null before any progress, then the level being worked on", () => {
+  localStorage.clear();
+  expect(roadmapLevel()).toBeNull();
+  awardStars(lessonsOf("A1")[0].id, 1);
+  expect(roadmapLevel()).toBe("A1");
+  markLevelPassed("A1");
+  markLevelPassed("A2");
+  expect(roadmapLevel()).toBe("B1");
+  for (const level of CEFR_LEVELS) markLevelPassed(level);
+  expect(roadmapLevel()).toBe("C2");
 });

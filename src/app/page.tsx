@@ -29,6 +29,7 @@ import {
 import ConceptCard from "@/components/ConceptCard";
 import Segmented from "@/components/Segmented";
 import { CEFR_LEVELS, isCefrLevel, type CefrLevel } from "@/lib/cefr";
+import { roadmapLevel } from "@/lib/grammar-roadmap";
 import { useLearningLanguages } from "@/lib/useLearningLanguages";
 import { LANG_INFO, type LearnLang } from "@/lib/languages";
 
@@ -84,6 +85,8 @@ export default function HomePage() {
   const [words, setWords] = useState<Word[]>([]);
   // CEFR level for new English words; undefined = any level (as before levels existed).
   const [level, setLevel] = useState<CefrLevel | undefined>(undefined);
+  // The level reached in the grammar roadmap, offered while new words are of any level.
+  const [grammarLevel, setGrammarLevel] = useState<CefrLevel | null>(null);
   const [langs] = useLearningLanguages();
   const multi = !isEnglishOnly(langs);
   // Several languages: one card per meaning, a word per language.
@@ -102,6 +105,7 @@ export default function HomePage() {
   useEffect(() => {
     const stored = localStorage.getItem(LEVEL_KEY);
     if (isCefrLevel(stored)) setLevel(stored);
+    setGrammarLevel(roadmapLevel());
   }, []);
 
   useEffect(() => {
@@ -288,6 +292,14 @@ export default function HomePage() {
       <section aria-label="Chọn chủ đề" className="mt-8 flex flex-col items-start gap-4">
         <TopicSelector value={topic} onChange={handleTopicChange} />
         {!multi && <Segmented label="Bậc CEFR" value={level ?? ""} onChange={handleLevelChange} options={LEVEL_OPTIONS} />}
+        {!multi && !level && grammarLevel && (
+          <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
+            Bạn đang học ngữ pháp bậc {grammarLevel}.
+            <button type="button" className="chip" onClick={() => handleLevelChange(grammarLevel)}>
+              Học từ bậc {grammarLevel}
+            </button>
+          </p>
+        )}
         <button
           type="button"
           onClick={handleGenerate}
