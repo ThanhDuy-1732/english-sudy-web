@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { LAST_BACKUP_KEY, downloadBackup, exportData, needsBackup } from "@/lib/data-transfer";
 import { getSyncCode, getSyncState } from "@/lib/sync";
@@ -8,6 +9,7 @@ const SNOOZE_KEY = "backupReminderSnoozedUntil";
 
 /** Reminds the learner to export a backup: data lives only in this browser. Shown at most once a day. */
 export default function BackupReminder() {
+  const pathname = usePathname();
   const [lastBackup, setLastBackup] = useState<string | null | undefined>(undefined);
 
   useEffect(() => {
@@ -22,7 +24,8 @@ export default function BackupReminder() {
     }
   }, []);
 
-  if (lastBackup === undefined) return null;
+  // The review screen is left to the cards.
+  if (lastBackup === undefined || pathname === "/review") return null;
 
   const days = lastBackup ? Math.floor((Date.now() - Date.parse(lastBackup)) / 86_400_000) : null;
 

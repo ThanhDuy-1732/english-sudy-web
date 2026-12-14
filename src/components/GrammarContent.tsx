@@ -1,5 +1,6 @@
 "use client";
 
+import { aiFetch } from "@/lib/ai-fetch";
 import { useState, useCallback, useEffect } from "react";
 import Link from "next/link";
 import { type GrammarTopic, type SubRule } from "@/lib/grammar-data";
@@ -51,7 +52,7 @@ export default function GrammarContent({ topic }: { topic: GrammarTopic }) {
     setLoadingExamples((previous) => new Set(previous).add(rule.id));
     setErrors((previous) => ({ ...previous, [`examples-${rule.id}`]: "" }));
     try {
-      const response = await fetch("/api/grammar-examples", {
+      const response = await aiFetch("/api/grammar-examples", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ topic: topic.name, subRule: rule.name }),
@@ -78,7 +79,7 @@ export default function GrammarContent({ topic }: { topic: GrammarTopic }) {
     setLoadingExercise((previous) => new Set(previous).add(rule.id));
     setErrors((previous) => ({ ...previous, [`exercise-${rule.id}`]: "" }));
     try {
-      const response = await fetch("/api/grammar-exercise", {
+      const response = await aiFetch("/api/grammar-exercise", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ topic: topic.name, subRule: rule.name }),

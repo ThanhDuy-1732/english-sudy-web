@@ -1,14 +1,17 @@
 "use client";
 
 import Plant from "@/components/Plant";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { localDateKey } from "@/lib/date";
 import FlashcardGrid from "@/components/FlashcardGrid";
 import TopicSelector from "@/components/TopicSelector";
 import { topicLabel } from "@/lib/topics";
 import QuizMode from "@/components/QuizMode";
 import ReadingMode from "@/components/ReadingMode";
-import { getDailyChallenge, getStreak, setDailyComplete } from "@/lib/daily-challenge";
+import { getDailyChallenge, setDailyComplete } from "@/lib/daily-challenge";
+import { getSessions, logActivity } from "@/lib/sessions";
+import { computeStreak } from "@/lib/streak";
+import { reveal } from "@/lib/reveal";
 import { useApiFetch } from "@/lib/useApiFetch";
 import { WordBankPanel } from "@/components/WordBankPanel";
 import {
@@ -59,6 +62,8 @@ function parseReadingData(payload: unknown): ReadingData | null {
 const CARDS_KEY = "currentCards";
 type SavedCards = { langs: string; topic: string; words: Word[]; concepts: Concept[]; level?: CefrLevel };
 const LEVEL_KEY = "wordLevel";
+// The same count /today and the reminder show.
+const studyStreak = () => computeStreak(getSessions()).currentStreak;
 const LEVEL_OPTIONS = [{ value: "", label: "Mọi bậc" }, ...CEFR_LEVELS.map((l) => ({ value: l, label: l }))] as const;
 
 function loadCards(): SavedCards | null {
@@ -100,6 +105,15 @@ export default function HomePage() {
   const [readingLoading, setReadingLoading] = useState(false);
   const [dailyCompleted, setDailyCompleted] = useState(false);
   const [streak, setStreak] = useState(0);
+  const abortRef = useRef<AbortController | null>(null);
+  const cardsRef = useRef<HTMLElement>(null);
+  // Set by the generate button only, so restored cards do not scroll the page.
+  const scrollPending = useRef(false);
+  useEffect(() => {
+    if (!scrollPending.current || (!loading && cardCount === 0)) return;
+    reveal(cardsRef.current);
+    if (!loading) scrollPending.current = false;
+  }, [loading, cardCount]);
   const progress = cardCount > 0 ? Math.round((flippedCount / cardCount) * 100) : 0;
 
   useEffect(() => {
@@ -111,7 +125,7 @@ export default function HomePage() {
   useEffect(() => {
     const challenge = getDailyChallenge();
     setDailyCompleted(Boolean(challenge?.completed));
-    setStreak(getStreak());
+    setStreak(studyStreak());
   }, []);
 
   // Restore the cards shown for these languages; a different set of languages makes them stale.
@@ -147,6 +161,7 @@ export default function HomePage() {
       return;
     }
     setLoading(true);
+    const controller = (abortRef.current = new AbortController());
     try {
       const res = await fetchWithProvider("/api/generate-words", {
         topic,
@@ -154,7 +169,7 @@ export default function HomePage() {
         exclude: Object.fromEntries(langs.map((lang) => [lang, pickExcludeSample(topic, 200, lang)])),
         count: 20,
         knownCount: countConcepts(topic, langs),
-      });
+      }, { signal: controller.signal });
       if (!res.ok) throw new Error();
       const data = (await res.json()) as { concepts?: Omit<Concept, "conceptId">[] };
       const received = Array.isArray(data.concepts) ? data.concepts : [];
@@ -167,7 +182,7 @@ export default function HomePage() {
       markConceptsSeen(picked);
       showConcepts(picked);
     } catch {
-      setError("Không thể sinh từ mới lúc này. Vui lòng thử lại.");
+      if (!controller.signal.aborted) setError("Không thể sinh từ mới lúc này. Vui lòng thử lại.");
     } finally {
       setLoading(false);
     }
@@ -180,6 +195,7 @@ export default function HomePage() {
     setFlippedCount(0);
     setQuizOpen(false);
     setReadingData(null);
+    scrollPending.current = true;
     if (multi) return generateConcepts();
 
     // Peek first: taking words here would mark them seen and then lose them when the
@@ -192,6 +208,7 @@ export default function HomePage() {
     }
 
     setLoading(true);
+    const controller = (abortRef.current = new AbortController());
     try {
       const res = await fetchWithProvider("/api/generate-words", {
         topic,
@@ -199,7 +216,7 @@ export default function HomePage() {
         count: 20,
         knownCount: countBank(topic),
         ...(level ? { level } : {}),
-      });
+      }, { signal: controller.signal });
 
       if (!res.ok) {
         throw new Error("Không thể sinh từ mới lúc này.");
@@ -218,7 +235,7 @@ export default function HomePage() {
       }
       showWords(picked.map(({ word, meaning, level: l }) => ({ word, meaning, ...(l ? { level: l } : {}) })));
     } catch {
-      setError("Không thể sinh từ mới lúc này. Vui lòng thử lại.");
+      if (!controller.signal.aborted) setError("Không thể sinh từ mới lúc này. Vui lòng thử lại.");
     } finally {
       setLoading(false);
     }
@@ -273,7 +290,8 @@ export default function HomePage() {
     const wordList = multi ? concepts.flatMap((concept) => Object.values(concept.words).map((item) => item!.word)) : words.map((w) => w.word);
     setDailyComplete(wordList);
     setDailyCompleted(true);
-    setStreak(getStreak());
+    logActivity("vocabulary", "daily-challenge");
+    setStreak(studyStreak());
   }
 
   const challengeLabel = dailyCompleted
@@ -308,6 +326,7 @@ export default function HomePage() {
         >
           {loading ? "Đang sinh từ..." : "Gieo 5 từ mới"}
         </button>
+        <p role="status" className="sr-only">{!loading && cardCount > 0 ? `Đã có ${cardCount} thẻ` : ""}</p>
       </section>
 
       {error && (
@@ -338,13 +357,14 @@ export default function HomePage() {
         </button>
       </section>
 
-      <section aria-label="Thẻ từ" className="mt-10">
+      <section ref={cardsRef} aria-label="Thẻ từ" className="mt-10 scroll-mt-20">
         {loading && (
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true">
             {Array.from({ length: 3 }, (_, index) => (
               <div key={index} className="postcard h-80 animate-pulse" />
             ))}
             <p className="sr-only">Đang chuẩn bị bộ từ mới...</p>
+            <button type="button" onClick={() => abortRef.current?.abort()} className="btn btn-secondary col-span-full justify-self-start">Huỷ</button>
           </div>
         )}
 

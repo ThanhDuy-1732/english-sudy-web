@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { aiFetch } from "@/lib/ai-fetch";
+import { useEffect, useState, useRef } from "react";
 import Segmented from "@/components/Segmented";
 import { logActivity } from "@/lib/sessions";
 import { speakCode } from "@/lib/speech-voice";
@@ -39,6 +40,8 @@ export default function LookupPage() {
     if (result) void lookup(result.data.word, next);
   }
 
+  const abortRef = useRef<AbortController | null>(null);
+
   async function lookup(word: string, m = mode) {
     const text = word.trim();
     if (!text || loading) return;
@@ -51,8 +54,10 @@ export default function LookupPage() {
       return;
     }
     setLoading(true);
+    const controller = (abortRef.current = new AbortController());
     try {
-      const res = await fetch("/api/lookup", {
+      const res = await aiFetch("/api/lookup", {
+        signal: controller.signal,
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ word: text, mode: m }),
@@ -65,7 +70,7 @@ export default function LookupPage() {
       setResult({ mode: m, data });
       logActivity("vocabulary", "lookup");
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Không tra được lúc này. Vui lòng thử lại.");
+      if (!controller.signal.aborted) setError(caught instanceof Error ? caught.message : "Không tra được lúc này. Vui lòng thử lại.");
     } finally {
       setLoading(false);
     }
@@ -112,6 +117,7 @@ export default function LookupPage() {
           <button type="submit" disabled={loading || !query.trim()} className="btn btn-primary">
             {loading ? "Đang tra…" : "Tra"}
           </button>
+          {loading && <button type="button" onClick={() => abortRef.current?.abort()} className="btn btn-secondary">Huỷ</button>}
         </form>
       </div>
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { aiFetch } from "@/lib/ai-fetch";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import GrammarContent from "@/components/GrammarContent";
@@ -43,7 +44,7 @@ export default function GrammarPage() {
     setIsAdding(true);
     setError("");
     try {
-      const response = await fetch("/api/grammar-generate", {
+      const response = await aiFetch("/api/grammar-generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ request }),

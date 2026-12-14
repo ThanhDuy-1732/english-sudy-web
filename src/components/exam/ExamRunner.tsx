@@ -1,5 +1,6 @@
 "use client";
 
+import { aiFetch } from "@/lib/ai-fetch";
 import { useReducer, useCallback, useEffect, useRef, useState } from "react";
 import type { ExamItem, ExamQuestion, AnswerRecord, ExamAttempt, ExamPart, ExamKind } from "@/lib/exam/types";
 import { saveAttempt, addMistake, addItemToBank, getItemsFromBank, takeUnseenBankItem } from "@/lib/exam/exam-storage";
@@ -136,7 +137,7 @@ export default function ExamRunner({
 
     async function generate(part: ExamPart): Promise<ExamItem> {
       if (!navigator.onLine) throw new Error("offline");
-      const res = await fetch("/api/exam/generate-item", {
+      const res = await aiFetch("/api/exam/generate-item", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ kind, part, level, topic }),

@@ -143,7 +143,6 @@ export default function ReviewPage() {
               Phím tắt cho thẻ đang viền xanh: <kbd className="rounded-md border border-rule bg-card px-1.5">Space</kbd> lật thẻ, <kbd className="rounded-md border border-rule bg-card px-1.5">1</kbd> Quên, <kbd className="rounded-md border border-rule bg-card px-1.5">2</kbd> Khó, <kbd className="rounded-md border border-rule bg-card px-1.5">3</kbd> Được, <kbd className="rounded-md border border-rule bg-card px-1.5">4</kbd> Dễ.
             </p>
           )}
-          <RetentionNotice className="mt-4 max-w-2xl" />
         </div>
         {dueLangs.length > 1 && (
           <div role="group" aria-label="Ngôn ngữ cần ôn" className="-mt-4 mb-6 flex flex-wrap gap-2">

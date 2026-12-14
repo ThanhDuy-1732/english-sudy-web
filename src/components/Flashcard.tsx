@@ -1,5 +1,6 @@
 "use client";
 
+import { reveal } from "@/lib/reveal";
 import { topicLabel } from "@/lib/topics";
 import type { CefrLevel } from "@/lib/cefr";
 import { LANG_INFO, langOf, type LearnLang } from "@/lib/languages";
@@ -184,6 +185,12 @@ export default function Flashcard({
     onReviewed?.(quality);
   }
 
+  const cardRef = useRef<HTMLDivElement>(null);
+  // The grading row sits at the bottom of the card: bring the whole card on screen once it is turned.
+  useEffect(() => {
+    if (flipped && isReviewMode) reveal(cardRef.current, "nearest");
+  }, [flipped, isReviewMode]);
+
   const flipRef = useRef(handleFlip);
   flipRef.current = handleFlip;
   const gradeRef = useRef(grade);
@@ -212,7 +219,7 @@ export default function Flashcard({
   }, [shortcuts, flipped]);
 
   return (
-    <div className={`relative [perspective:1000px] ${isReviewMode ? "h-[28rem] sm:h-[26rem]" : "h-80"} ${shortcuts ? "rounded-2xl ring-2 ring-primary/60 ring-offset-4 ring-offset-paper" : ""}`}>
+    <div ref={cardRef} className={`relative [perspective:1000px] ${isReviewMode ? "h-[28rem] scroll-mb-28 scroll-mt-20 sm:h-[26rem]" : "h-80"} ${shortcuts ? "rounded-2xl ring-2 ring-primary/60 ring-offset-4 ring-offset-paper" : ""}`}>
       {/* Pronunciation button floats on the front face, outside the front <button> to avoid nesting buttons */}
       {!flipped && !loading && (
         <div className="absolute bottom-4 right-4 z-10">

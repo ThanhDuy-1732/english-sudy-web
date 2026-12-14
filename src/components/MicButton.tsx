@@ -1,5 +1,6 @@
 "use client";
 
+import { aiFetch } from "@/lib/ai-fetch";
 import { useEffect, useRef, useState } from "react";
 import { audioFilename, createRecorder, type Recorder } from "@/lib/speech/recorder";
 import type { TranslateLang } from "@/lib/translate";
@@ -84,7 +85,7 @@ export function MicButton({
         const form = new FormData();
         form.append("audio", blob, audioFilename(blob));
         form.append("language", latest.current.language);
-        const res = await fetch("/api/speech/transcribe", { method: "POST", body: form });
+        const res = await aiFetch("/api/speech/transcribe", { method: "POST", body: form });
         if (!res.ok) throw new Error("transcription failed");
         const data = (await res.json()) as { text?: string; lang?: TranslateLang | null; noSpeech?: boolean };
         const text = data.noSpeech ? "" : (data.text ?? "").trim();

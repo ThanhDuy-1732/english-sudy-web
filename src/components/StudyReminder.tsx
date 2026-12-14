@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { getProfile } from "@/lib/profile";
@@ -7,6 +8,7 @@ import { snoozeStudyNudge, studyNudge, type StudyNudge } from "@/lib/reminders";
 
 /** In-app study reminder: after the reminder time, if nothing was studied today. "Để mai" hides it until tomorrow. */
 export default function StudyReminder() {
+  const pathname = usePathname();
   const [nudge, setNudge] = useState<StudyNudge | null>(null);
 
   useEffect(() => {
@@ -17,7 +19,7 @@ export default function StudyReminder() {
     }
   }, []);
 
-  if (!nudge) return null;
+  if (!nudge || pathname === "/review") return null;
 
   function snooze() {
     try {

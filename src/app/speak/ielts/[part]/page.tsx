@@ -1,5 +1,6 @@
 "use client";
 
+import { aiFetch } from "@/lib/ai-fetch";
 import { useEffect, useState, useRef, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { createRecorder, audioFilename } from "@/lib/speech/recorder";
@@ -117,7 +118,7 @@ export default function IeltsSpeakingPage() {
       setCurrentAudioId(audioId);
       const formData = new FormData();
       formData.append("audio", blob, audioFilename(blob));
-      const transcribeRes = await fetch("/api/speech/transcribe", {
+      const transcribeRes = await aiFetch("/api/speech/transcribe", {
         method: "POST",
         body: formData,
       });
@@ -133,7 +134,7 @@ export default function IeltsSpeakingPage() {
   }
 
   async function gradeTranscript(text: string, durationSec: number, audioId?: string) {
-    const gradeRes = await fetch("/api/speech/grade", {
+    const gradeRes = await aiFetch("/api/speech/grade", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({

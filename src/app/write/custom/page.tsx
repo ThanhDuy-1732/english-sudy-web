@@ -1,5 +1,6 @@
 "use client";
 
+import { aiFetch } from "@/lib/ai-fetch";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -56,7 +57,7 @@ export default function CustomWritingPage() {
     setReading(true);
     setError(null);
     try {
-      const res = await fetch("/api/write/chart", {
+      const res = await aiFetch("/api/write/chart", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ image: await shrinkImage(file) }),
@@ -81,7 +82,7 @@ export default function CustomWritingPage() {
     const prompt = draft.prompt.trim();
     const chartData = isTask1 && draft.chart.trim() ? draft.chart.trim() : undefined;
     try {
-      const res = await fetch("/api/write/grade", {
+      const res = await aiFetch("/api/write/grade", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ kind: draft.kind, prompt, content: draft.content, chartData }),

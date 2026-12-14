@@ -1,5 +1,6 @@
 "use client";
 
+import { aiFetch } from "@/lib/ai-fetch";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { getLearnedWords, type LearnedWord } from "@/lib/storage";
@@ -69,7 +70,7 @@ export default function VocabQuizPage() {
 
   async function fetchFillSentence(word: string, idx: number) {
     try {
-      const res = await fetch("/api/generate-fillblank", {
+      const res = await aiFetch("/api/generate-fillblank", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ word, ...(quizLang === "en" ? {} : { lang: quizLang }) }),

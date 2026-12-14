@@ -1,5 +1,6 @@
 "use client";
 
+import { aiFetch } from "@/lib/ai-fetch";
 import { useState, useEffect } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
@@ -47,7 +48,7 @@ export default function RewritePage() {
     if (!input.trim() || !current) return;
     setChecking(true);
     try {
-      const res = await fetch("/api/exam/grade-open", {
+      const res = await aiFetch("/api/exam/grade-open", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

@@ -1,5 +1,6 @@
 "use client";
 
+import { aiFetch } from "@/lib/ai-fetch";
 import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { createRecorder, audioFilename } from "@/lib/speech/recorder";
@@ -77,7 +78,7 @@ export default function ShadowingPage() {
       const form = new FormData();
       form.append("audio", blob, audioFilename(blob, "shadowing"));
       form.append("language", lang);
-      const res = await fetch("/api/speech/transcribe", { method: "POST", body: form });
+      const res = await aiFetch("/api/speech/transcribe", { method: "POST", body: form });
       if (!res.ok) throw new Error("transcription failed");
       const result = await res.json() as { text?: string };
       const text = result.text ?? "";

@@ -1,5 +1,6 @@
 "use client";
 
+import { aiFetch } from "@/lib/ai-fetch";
 import { useState, useEffect, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { startSession, finishSession, cancelSession } from "@/lib/sessions";
@@ -161,7 +162,7 @@ export default function WritingTaskPage() {
     setSubmitting(true);
     setError(null);
     try {
-      const res = await fetch("/api/write/grade", {
+      const res = await aiFetch("/api/write/grade", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

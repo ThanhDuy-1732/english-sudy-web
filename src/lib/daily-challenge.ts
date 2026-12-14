@@ -35,19 +35,3 @@ export function setDailyComplete(words: string[]) {
   if (index >= 0) history[index] = record; else history.push(record);
   localStorage.setItem(KEY, JSON.stringify(history));
 }
-
-export function getStreak() {
-  const completed = getHistory().filter((record) => record.completed).map((record) => record.date).sort().reverse();
-  if (completed.length === 0) return 0;
-  let streak = 0;
-  let date = new Date();
-  date.setHours(0, 0, 0, 0);
-  // Until today is over, a run ending yesterday still stands.
-  if (completed[0] !== formatDate(date)) date.setDate(date.getDate() - 1);
-  for (const dateString of completed) {
-    if (dateString !== formatDate(date)) break;
-    streak += 1;
-    date.setDate(date.getDate() - 1);
-  }
-  return streak;
-}

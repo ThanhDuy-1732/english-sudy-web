@@ -1,5 +1,6 @@
 "use client";
 
+import { aiFetch } from "@/lib/ai-fetch";
 import { useState } from "react";
 import { shrinkImage } from "@/lib/image-resize";
 import { speakCode } from "@/lib/speech-voice";
@@ -22,7 +23,7 @@ export function PhotoTranslate({ to }: { to: TranslateLang }) {
     setResult(null);
     try {
       const image = await shrinkImage(file);
-      const res = await fetch("/api/translate/image", {
+      const res = await aiFetch("/api/translate/image", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ image, to }),

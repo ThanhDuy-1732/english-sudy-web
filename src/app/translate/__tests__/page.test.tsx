@@ -282,3 +282,14 @@ test("Tự nhận ra câu đã đúng ngôn ngữ đích thì dịch sang tiến
   expect(second).toEqual({ text: "Good morning", from: "auto", to: "vi", tone: "polite" });
   expect(JSON.parse(localStorage.getItem("translatePair")!)).toEqual({ from: "auto", to: "vi" });
 });
+
+test("the translation is scrolled into view", async () => {
+  const scroll = jest.fn();
+  Element.prototype.scrollIntoView = scroll;
+  mockFetch(TRANSLATION);
+  render(<TranslatePage />);
+  type("Xin chào");
+  fireEvent.click(screen.getByRole("button", { name: "Dịch" }));
+  await screen.findByText("您好，我想订两个人的位子。");
+  expect(scroll).toHaveBeenCalled();
+});

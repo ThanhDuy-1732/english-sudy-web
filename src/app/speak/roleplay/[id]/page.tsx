@@ -1,5 +1,6 @@
 "use client";
 
+import { aiFetch } from "@/lib/ai-fetch";
 import { useEffect, useState, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
 import type { Scenario, ConversationTurn } from "@/lib/speech/types";
@@ -152,7 +153,7 @@ export default function RoleplayPage() {
     setLoading(true);
 
     try {
-      const res = await fetch("/api/speak/roleplay", {
+      const res = await aiFetch("/api/speak/roleplay", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ scenario, history: turns, userText, ...(lang === "en" ? {} : { lang }) }),

@@ -1,5 +1,6 @@
 "use client";
 
+import { aiFetch } from "@/lib/ai-fetch";
 import Segmented from "@/components/Segmented";
 import { buildReminderIcs } from "@/lib/reminders";
 
@@ -127,7 +128,7 @@ export default function SettingsPage() {
   async function handleTest(id: string) {
     setTestResults((prev) => ({ ...prev, [id]: "loading" }));
     try {
-      const res = await fetch("/api/providers/test", {
+      const res = await aiFetch("/api/providers/test", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ providerId: id }),

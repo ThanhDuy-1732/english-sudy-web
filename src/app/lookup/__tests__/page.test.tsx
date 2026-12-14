@@ -39,3 +39,13 @@ test("shows the server's error", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Tra" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("Không tra được");
 });
+
+test("a slow lookup can be cancelled, without an error", async () => {
+  global.fetch = jest.fn((_url, init: RequestInit) => new Promise((_, reject) => init.signal!.addEventListener("abort", () => reject(new Error("aborted"))))) as unknown as typeof fetch;
+  render(<LookupPage />);
+  fireEvent.change(screen.getByLabelText("Từ cần tra"), { target: { value: "deadline" } });
+  fireEvent.click(screen.getByRole("button", { name: "Tra" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Huỷ" }));
+  expect(await screen.findByRole("button", { name: "Tra" })).toBeEnabled();
+  expect(screen.queryByRole("alert")).toBeNull();
+});

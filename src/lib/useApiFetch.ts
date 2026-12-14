@@ -1,6 +1,7 @@
 // src/lib/useApiFetch.ts
 "use client";
 
+import { aiFetch } from "@/lib/ai-fetch";
 import { useCallback } from "react";
 import { useProvider } from "@/contexts/ProviderContext";
 
@@ -16,7 +17,7 @@ export function useApiFetch() {
       // chosen provider is left alone; only disabledProviders is sent.
       opts?: { auto?: boolean }
     ): Promise<Response> => {
-      const res = await fetch(url, {
+      const res = await aiFetch(url, {
         ...init,
         method: "POST",
         headers: { "Content-Type": "application/json" },

@@ -291,7 +291,7 @@ interface LearningProfile {
 Key `examTagAccuracies` — `{tag, correct, total}[]`. `recordTagResult`, `getTagAccuracies`, `getWeakTags(threshold=60)` (cần ≥3 mẫu). `selectAdaptiveItems(items, …)` trộn đề 70% tag yếu / 20% thường / 10% mạnh cho drill.
 
 ### Streak, weekly report, mastery timeline
-- `streak.ts`: `computeStreak(sessions, refDate?)` → `{currentStreak, longestStreak, activeDaysThisWeek}` (ngày local, dựa trên `learningSessions`). Hôm nay chưa học thì chuỗi vẫn tính tới hôm qua (`getStreak()` của thử thách ngày ở `/` cũng vậy).
+- `streak.ts`: `computeStreak(sessions, refDate?)` → `{currentStreak, longestStreak, activeDaysThisWeek}` (ngày local, dựa trên `learningSessions`). Hôm nay chưa học thì chuỗi vẫn tính tới hôm qua. `/`, `/today` và nhắc học dùng chung số này; hoàn thành thử thách ngày ở `/` ghi một phiên `vocabulary`/`daily-challenge`.
 - `weekly-report.ts`: `computeWeeklyReport(sessions, attempts)` → `{studyMinutes, sessions, wordsLearned, srsAccuracy|null, examAccuracy|null}` (tuần bắt đầu thứ Hai).
 - `date.ts`: `localDateKey(date?)` → local `YYYY-MM-DD` (never use `toISOString().slice(0,10)` for day keys; it is UTC). Used by `/today`, `mastery-timeline`, `DayDrawer`, daily challenge push.
 - `mastery-timeline.ts`: key `masteryTimeline` — `{date, skill, mastery 0–100}[]`, 1 snapshot/kỹ năng/ngày. `recordMasterySnapshot`, `getMasteryTimeline(skill)`, `getSkillTrend(skill)` → up/down/stable.
@@ -400,6 +400,8 @@ Registry order (= thứ tự fallback, theo tốc độ đo 11/2026): `opencode`
 
 **Client-side flow**: `useApiFetch` hook (reads `ProviderContext`) → POST with `{ provider, disabledProviders }` → API route → `callWithFallback` → sets `X-Provider-Used` header → `useApiFetch` updates context if provider changed.
 
+**Thời hạn gọi AI** (`src/lib/ai-fetch.ts`): mọi lời gọi route AI từ trình duyệt đi qua `aiFetch` (cả `useApiFetch`): bỏ cuộc sau 40 s, hoặc 120 s cho sinh nội dung dài và chấm bài (danh sách `SLOW`), lỗi ném ra bằng tiếng Việt; `AbortSignal` của caller vẫn là `AbortError`. `/`, `/translate`, `/lookup` có nút "Huỷ". `lib/reveal.ts` cuộn tới kết quả (Gieo từ, Dịch, thẻ vừa lật ở `/review`).
+
 ---
 
 ## Flashcard Component (`src/components/Flashcard.tsx`)
@@ -500,7 +502,7 @@ Không dùng Supabase hay backend nào. Toàn bộ dữ liệu nằm trong local
 - `mergeData(json)` → **nhập gộp**: không ghi đè cả key. Danh sách bản ghi gộp theo từng mục (định danh: `id`; `learnedWords` theo `word`, `wordBank` theo `word` chuẩn hoá, `dailyChallenge` theo `date`, `reportedQuestions` theo `questionId`, `grammarBookmarks` theo `topicId:subRuleId`, `masteryTimeline` theo `date:skill`, `examTagAccuracies` theo `tag`), bản có mốc thời gian mới hơn (`updatedAt` → `finishedAt` → `createdAt` → `learnedAt` → `startedAt` → `reportedAt` → `at`) thắng, hoà thì giữ bản trên máy. `examTagAccuracies` lấy bản có `total` lớn hơn, `dailyChallenge` ưu tiên `completed`, `wordBank` giữ `seenAt` nếu một bên đã đánh dấu. Mảng chuỗi (`customTopics`) hợp nhất; `studyTime` lấy số giây lớn hơn mỗi ngày; `examBank` gộp theo từng bank key; `lastSpeakingAt`/`lastWritingAt`/`lastBackupAt` lấy mốc sau. `learningSessions`, `examAttempts`, `speakingSessions`, `writingSubmissions` sắp lại mới nhất trước. Cài đặt, hồ sơ, cache giữ giá trị trên máy, chỉ điền key còn thiếu. `mergeData(json, { sync: true })` (đồng bộ): giá trị trên máy hỏng/sai kiểu bị thay bằng bản gửi tới, và tombstone trong `deletedItems` được áp (mục bị xoá sau mốc của nó thì bỏ; danh sách không có định danh riêng thì nhận diện theo `id`, giống lúc gộp). Gộp từ file và `importData` coi là khôi phục: mục có trong file được đánh dấu không còn xoá. `deletedItems` gộp theo từng mục, `at` sau thắng. `learnedWords` định danh theo `word` viết thường, bỏ khoảng trắng. `grammarRoadmap` giữ bản nhiều sao hơn / đã vượt bậc (không theo `updatedAt`); `lookupHistory` sau gộp xếp mới trước và cắt còn 20.
 - `downloadBackup(json)` tải file và ghi `lastBackupAt`; `markBackedUp()`, `needsBackup()` (có dữ liệu học và chưa sao lưu trong `BACKUP_REMIND_DAYS` = 7 ngày). `storageUsage()` → byte ước tính của localStorage (2 byte/ký tự), key lớn nhất trước; `LOCAL_STORAGE_LIMIT` = 5 MB.
 - UI: Settings → tab **Dữ liệu** (`src/app/settings/page.tsx`) — xuất file, nhập file chọn **Gộp từ file** (`mergeData`) hoặc **Thay thế bằng file** (`importData`, có confirm) rồi reload, **Dung lượng** (thanh % trên ~5 MB, cảnh báo ≥80%, 3 mục lớn nhất), xoá toàn bộ (confirm 2 bước). `clearAllData` xoá tường minh `wordJob` dù nó nằm trong danh sách runtime bị bỏ qua.
-- `BackupReminder` (trong `layout.tsx`, đầu vùng nội dung): banner nhắc sao lưu khi `needsBackup()`; "Xuất file sao lưu" tải ngay, "Để mai" ghi `backupReminderSnoozedUntil` (+1 ngày).
+- `BackupReminder` (trong `layout.tsx`, đầu vùng nội dung): banner nhắc sao lưu khi `needsBackup()`; "Xuất file sao lưu" tải ngay, "Để mai" ghi `backupReminderSnoozedUntil` (+1 ngày). `BackupReminder` và `StudyReminder` ẩn trên `/review`.
 - Đồng bộ giữa máy: xem **Device sync**.
 
 ## Device sync (`src/lib/sync.ts`, `src/app/api/sync/route.ts`)

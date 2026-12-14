@@ -1,5 +1,6 @@
 "use client";
 
+import { reveal } from "@/lib/reveal";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { logActivity } from "@/lib/sessions";
@@ -43,6 +44,15 @@ export default function TranslatePage() {
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const textRef = useRef<HTMLTextAreaElement>(null);
   const { fetchWithProvider } = useApiFetch();
+  const abortRef = useRef<AbortController | null>(null);
+  const resultsRef = useRef<HTMLElement>(null);
+  // Set by a new translation only, so "Gần đây" and "more tones" do not jump the page.
+  const scrollPending = useRef(false);
+  useEffect(() => {
+    if (!scrollPending.current || results.length === 0) return;
+    scrollPending.current = false;
+    reveal(resultsRef.current);
+  }, [results]);
   // Photos need Gemini (the only provider that reads images); without its key the button is hidden.
   const canReadPhotos = useProvider().availableProviders.some((provider) => provider.id === "gemini");
 
@@ -106,10 +116,10 @@ export default function TranslatePage() {
   type Fetched = { error: string; detected?: TranslateLang } | { data: { detected: TranslateLang; vietnamese: string; results: TranslationResult[] } };
 
   // The server picks the provider (translation prefers the fastest one) and leaves the learner's choice alone.
-  async function fetchTranslation(value: string, from: TranslatePair["from"], to: TranslateLang, tone?: "polite"): Promise<Fetched> {
+  async function fetchTranslation(value: string, from: TranslatePair["from"], to: TranslateLang, tone?: "polite", signal?: AbortSignal): Promise<Fetched> {
     const generic = "Không dịch được lúc này. Vui lòng thử lại.";
     try {
-      const res = await fetchWithProvider("/api/translate", { text: value, from, to, ...(tone && { tone }) }, undefined, { auto: true });
+      const res = await fetchWithProvider("/api/translate", { text: value, from, to, ...(tone && { tone }) }, { signal }, { auto: true });
       const data = (await res.json()) as {
         error?: string;
         detected?: TranslateLang;
@@ -151,16 +161,22 @@ export default function TranslatePage() {
     }
     setLoading(true);
     setError(null);
-    let fetched = await fetchTranslation(value, used.from, used.to, "polite");
+    const { signal } = (abortRef.current = new AbortController());
+    let fetched = await fetchTranslation(value, used.from, used.to, "polite", signal);
     // "Tự nhận" found the text is already in the target language (English shared into auto → en): translate it
     // into Vietnamese instead, or into English when the text is Vietnamese.
     if ("error" in fetched && used.from === "auto" && fetched.detected === used.to) {
       used = { from: "auto", to: used.to === "vi" ? "en" : "vi" };
       setPair(used);
-      fetched = await fetchTranslation(value, used.from, used.to, "polite");
+      fetched = await fetchTranslation(value, used.from, used.to, "polite", signal);
     }
-    if ("error" in fetched) setError(fetched.error);
-    else showTranslation(value, used, fetched.data);
+    if (signal.aborted) {
+      // Cancelled by the learner: nothing to report.
+    } else if ("error" in fetched) setError(fetched.error);
+    else {
+      scrollPending.current = true;
+      showTranslation(value, used, fetched.data);
+    }
     setLoading(false);
   }
 
@@ -285,6 +301,8 @@ export default function TranslatePage() {
       >
         {loading ? "Đang dịch…" : "Dịch"}
       </button>
+      {loading && <button type="button" onClick={() => abortRef.current?.abort()} className="btn btn-secondary mb-4 w-full">Huỷ</button>}
+      <p role="status" className="sr-only">{!loading && results.length > 0 ? "Đã có bản dịch" : ""}</p>
 
       {canReadPhotos && <PhotoTranslate to={pair.to} />}
 
@@ -295,7 +313,7 @@ export default function TranslatePage() {
       )}
 
       {results.length > 0 && (
-        <section aria-label="Kết quả" className="mb-6">
+        <section ref={resultsRef} aria-label="Kết quả" className="mb-6 scroll-mt-20">
           {resultPair.from === "auto" && detected && (
             <p className="mb-3 text-sm text-muted">Đã nhận: {TRANSLATE_INFO[detected].label}</p>
           )}

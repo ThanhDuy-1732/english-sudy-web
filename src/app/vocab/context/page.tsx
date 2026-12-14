@@ -1,5 +1,6 @@
 "use client";
 
+import { aiFetch } from "@/lib/ai-fetch";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { getLearnedWords } from "@/lib/storage";
@@ -104,7 +105,7 @@ export default function ContextPracticePage() {
     setLoading(true);
     setResult(null);
     try {
-      const res = await fetch("/api/vocab/context", {
+      const res = await aiFetch("/api/vocab/context", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ words: Array.from(selected), format, ...(contextLang === "en" ? {} : { lang: contextLang }) }),

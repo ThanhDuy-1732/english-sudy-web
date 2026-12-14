@@ -1,5 +1,6 @@
 "use client";
 
+import { aiFetch } from "@/lib/ai-fetch";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -30,7 +31,7 @@ export default function RoadmapLessonPage() {
       return;
     }
     try {
-      const res = await fetch("/api/grammar-generate", {
+      const res = await aiFetch("/api/grammar-generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ request: theoryRequest(lesson) }),

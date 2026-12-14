@@ -1,4 +1,5 @@
 "use client";
+import { aiFetch } from "@/lib/ai-fetch";
 import { useEffect, useState, useRef } from "react";
 import Link from "next/link";
 import { startSession, finishSession } from "@/lib/sessions";
@@ -125,7 +126,7 @@ export default function GrammarQuizPage() {
   }, []);
 
   async function fetchQuestion(item: QuizItem): Promise<QuizQuestion> {
-    const res = await fetch("/api/grammar-exercise", {
+    const res = await aiFetch("/api/grammar-exercise", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({

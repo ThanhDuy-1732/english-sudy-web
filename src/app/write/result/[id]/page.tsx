@@ -1,5 +1,6 @@
 "use client";
 
+import { aiFetch } from "@/lib/ai-fetch";
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { saveLearnedWord } from "@/lib/storage";
@@ -64,7 +65,7 @@ export default function WritingResultPage() {
   useEffect(() => {
     if (!needsModel || !data) return;
     let cancelled = false;
-    fetch("/api/write/model-answer", {
+    aiFetch("/api/write/model-answer", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ kind: data.kind, prompt: data.config.prompt, chartData: data.chartData }),
