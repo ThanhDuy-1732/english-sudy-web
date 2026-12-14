@@ -18,10 +18,11 @@ function formatDate(d: Date): string {
 export function computeStreak(sessions: LearningSession[], referenceDate = new Date()): StreakInfo {
   const activeDates = new Set(sessions.map((s) => localDate(s.startedAt)));
 
-  // Current streak — count backward from referenceDate
+  // Current streak — count backward from referenceDate; until today is over, a run ending yesterday still stands
   let currentStreak = 0;
   const cursor = new Date(referenceDate);
   cursor.setHours(12, 0, 0, 0);
+  if (!activeDates.has(formatDate(cursor))) cursor.setDate(cursor.getDate() - 1);
   while (activeDates.has(formatDate(cursor))) {
     currentStreak++;
     cursor.setDate(cursor.getDate() - 1);

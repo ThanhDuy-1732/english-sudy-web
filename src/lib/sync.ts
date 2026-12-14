@@ -14,6 +14,7 @@ const SYNC_KEYS = [
   DELETIONS_KEY, "learnedWords", "wordBank", "customTopics", "grammarTopics", "grammarAttempts", "grammarBookmarks", "unifiedMistakes",
   "learningSessions", "studyTime", "dailyChallenge", "examAttempts", "examTagAccuracies", "speakingSessions", "writingSubmissions",
   "masteryTimeline", "learningProfile", "learningLanguages", "lastSpeakingAt", "lastWritingAt",
+  "grammarRoadmap", "sentenceCards", "lookupHistory",
 ];
 
 export interface SyncState {

@@ -5,6 +5,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { getSpeaking, type SpeakingRecord } from "@/lib/speech/speaking-storage";
 import { loadAudio } from "@/lib/speech/audio-store";
+import { hasBand } from "@/lib/speech/types";
 
 const MODE_LABELS: Record<string, string> = {
   ielts_p1: "IELTS P1",
@@ -89,7 +90,7 @@ export default function SpeakingHistoryPage() {
                   <p className="text-sm font-medium mt-0.5 line-clamp-2">{r.prompt}</p>
                 </div>
                 <div className="text-right ml-2 shrink-0">
-                  <span className="text-2xl font-bold text-primary-text">{r.feedback.overall.toFixed(1)}</span>
+                  {hasBand(r) && <span className="text-2xl font-bold text-primary-text">{r.feedback.overall.toFixed(1)}</span>}
                   <p className="text-xs text-muted">{formatDate(r.createdAt)}</p>
                 </div>
               </div>
@@ -97,7 +98,7 @@ export default function SpeakingHistoryPage() {
 
             {expanded === r.id && (
               <div className="px-4 pb-4 border-t">
-                <ScoreBars bands={r.feedback.bands} />
+                {hasBand(r) && <ScoreBars bands={r.feedback.bands} />}
                 <p className="text-xs text-muted mt-3 italic line-clamp-4">{r.transcript}</p>
                 <div className="flex gap-2 mt-3 flex-wrap">
                   {r.audioId && (

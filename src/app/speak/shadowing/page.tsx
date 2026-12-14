@@ -103,7 +103,7 @@ export default function ShadowingPage() {
         transcript: text,
         durationSec: 5,
         feedback: {
-          overall: Math.round(score / 11.1) / 10, // rough similarity-to-band mapping
+          overall: 0, // text similarity is not a band; see hasBand
           bands: { fluency: 0, lexical: 0, grammar: 0, pronunciation: null },
           strengths: [],
           improvements: [],

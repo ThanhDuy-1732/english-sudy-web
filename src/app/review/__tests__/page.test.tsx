@@ -2,7 +2,8 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import ReviewPage from "../page";
 import { getSessions } from "@/lib/sessions";
 
-jest.mock("next/navigation", () => ({ useRouter: () => ({ push: jest.fn() }) }));
+const push = jest.fn();
+jest.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 
 beforeEach(() => {
   localStorage.clear();
@@ -47,6 +48,8 @@ test("finishes with quality counts and shows a summary after the last card", asy
   expect(screen.getByText("Độ chính xác").nextElementSibling).toHaveTextContent("50%");
   expect(screen.getByText("Quên").nextElementSibling).toHaveTextContent("1");
   expect(screen.getByText("Được").nextElementSibling).toHaveTextContent("1");
+  fireEvent.click(screen.getByRole("button", { name: "Xong" }));
+  expect(push).toHaveBeenCalledWith("/today");
   expect(getSessions()[0]).toMatchObject({ type: "review", totalItems: 2, correctItems: 1 });
   expect(getSessions()[0].finishedAt).toBeDefined();
   unmount();

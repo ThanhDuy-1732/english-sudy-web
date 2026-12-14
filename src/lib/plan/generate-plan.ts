@@ -106,13 +106,15 @@ export function generatePlan(ctx: PlanContext): PlanBlock[] {
   const dueSentences = ctx.dueSentences ?? 0;
   if (ctx.dueWords + dueSentences > 0) {
     const parts = [ctx.dueWords > 0 && `${ctx.dueWords} từ`, dueSentences > 0 && `${dueSentences} câu ngữ pháp`].filter(Boolean);
+    // A sentence card asks for the rule, so it takes about twice as long as a word.
+    const needed = Math.ceil(ctx.dueWords * 0.25 + dueSentences * 0.5);
     blocks.push({
       id: "srs",
       kind: "srs_review",
       title: dueSentences === 0 ? "Ôn tập từ vựng" : ctx.dueWords === 0 ? "Ôn tập câu ngữ pháp" : "Ôn tập từ vựng và câu",
-      reason: `${parts.join(" và ")} đến hạn ôn`,
-      // A sentence card asks for the rule, so it takes about twice as long as a word.
-      estimatedMin: Math.ceil(ctx.dueWords * 0.25 + dueSentences * 0.5),
+      // A backlog is cut to the budget: an oversized block would be dropped by fitToBudget.
+      reason: `${parts.join(" và ")} đến hạn ôn${needed > ctx.availableMin ? ` — hôm nay ôn trong ${ctx.availableMin} phút` : ""}`,
+      estimatedMin: Math.min(needed, ctx.availableMin),
       href: "/review",
       done: false,
     });
@@ -199,8 +201,8 @@ export function generatePlan(ctx: PlanContext): PlanBlock[] {
     });
   }
 
-  // 6. New words last — always fits if budget allows
-  blocks.push({
+  // 6. New words last; first when nothing is due (a new learner has nothing else to build on)
+  const newWords: PlanBlock = {
     id: "new-words",
     kind: "new_words",
     title: "Học từ mới",
@@ -208,7 +210,9 @@ export function generatePlan(ctx: PlanContext): PlanBlock[] {
     estimatedMin: 10,
     href: "/",
     done: false,
-  });
+  };
+  if (ctx.dueWords + dueSentences > 0) blocks.push(newWords);
+  else blocks.unshift(newWords);
 
   return fitToBudget(blocks, ctx.availableMin);
 }

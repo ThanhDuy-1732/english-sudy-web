@@ -110,7 +110,7 @@ export default function ReviewPage() {
           </div>
           <button
             type="button"
-            onClick={() => router.push("/")}
+            onClick={() => router.push("/today")}
             className="btn btn-primary w-full"
           >
             Xong

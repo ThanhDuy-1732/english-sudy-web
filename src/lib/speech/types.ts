@@ -14,6 +14,9 @@ export interface SpeakingTask {
   targetBand?: number;
 }
 
+/** Only IELTS answers are graded; roleplay and shadowing records carry no band (their `overall` is meaningless). */
+export const hasBand = (record: { mode: string }) => record.mode.startsWith("ielts_");
+
 export interface SpeakingFeedback {
   transcript: string;
   durationSec: number;

@@ -1,4 +1,5 @@
 import { getSpeaking } from "./speech/speaking-storage";
+import { hasBand } from "./speech/types";
 import { getWriting } from "./write/writing-storage";
 import { getAttempts } from "./exam/exam-storage";
 
@@ -42,7 +43,7 @@ export function weeklyBands(weeks = 12): WeeklyBand[] {
     return map.get(k)!;
   };
 
-  for (const s of getSpeaking()) {
+  for (const s of getSpeaking().filter(hasBand)) {
     if (s.createdAt < cutoff) continue;
     ensure(isoWeek(s.createdAt)).s.push(s.feedback.overall);
   }
@@ -78,7 +79,7 @@ export function weeklyBands(weeks = 12): WeeklyBand[] {
 }
 
 export function skillRadar(): SkillRadarPoint[] {
-  const speaking = getSpeaking().slice(0, 5);
+  const speaking = getSpeaking().filter(hasBand).slice(0, 5);
   const writing = getWriting().slice(0, 5);
   const attempts = getAttempts().slice(0, 20);
 

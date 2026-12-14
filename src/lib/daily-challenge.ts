@@ -42,6 +42,8 @@ export function getStreak() {
   let streak = 0;
   let date = new Date();
   date.setHours(0, 0, 0, 0);
+  // Until today is over, a run ending yesterday still stands.
+  if (completed[0] !== formatDate(date)) date.setDate(date.getDate() - 1);
   for (const dateString of completed) {
     if (dateString !== formatDate(date)) break;
     streak += 1;

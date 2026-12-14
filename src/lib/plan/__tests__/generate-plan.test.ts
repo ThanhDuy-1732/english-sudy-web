@@ -130,3 +130,16 @@ describe("generatePlan", () => {
     expect(plan.length).toBeLessThanOrEqual(6);
   });
 });
+
+describe("generatePlan: backlog and first day", () => {
+  const base = { dueWords: 0, unifiedMistakes: [] as UnifiedMistake[], skillMastery: [], attempts: [] as ExamAttempt[], settings, availableMin: 30 };
+
+  it("cuts a large backlog down to the budget instead of dropping the review", () => {
+    const plan = generatePlan({ ...base, dueWords: 300 });
+    expect(plan).toMatchObject([{ kind: "srs_review", estimatedMin: 30, reason: "300 từ đến hạn ôn — hôm nay ôn trong 30 phút" }]);
+  });
+
+  it.each([15, 30, 60])("starts a %i-minute plan with new words when nothing is due", (availableMin) => {
+    expect(generatePlan({ ...base, availableMin })[0].kind).toBe("new_words");
+  });
+});

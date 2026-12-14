@@ -62,3 +62,10 @@ it("skillRadar computes speaking percentage from overall/9", () => {
   const sp = radar.find((r) => r.skill === "S");
   expect(sp?.value).toBeCloseTo((7 / 9) * 100, 0);
 });
+
+it("shadowing and roleplay have no band, so they stay out of the charts", () => {
+  const record = (mode: string, overall: number) => ({ id: mode, mode, feedback: { overall }, createdAt: new Date().toISOString() });
+  mockGetSpeaking.mockReturnValue([record("roleplay", 0), record("shadowing", 0.9), record("ielts_p1", 7)]);
+  expect(weeklyBands()[0].speaking).toBe(7);
+  expect(skillRadar().find((r) => r.skill === "S")).toMatchObject({ value: (7 / 9) * 100, samples: 1 });
+});

@@ -199,3 +199,21 @@ test("the sync code never goes into a backup file", async () => {
   const code = await pair();
   expect(exportData()).not.toContain(code.replace(/-/g, ""));
 });
+
+const read = (device: Storage, key: string) => JSON.parse(device.getItem(key) ?? "[]");
+
+test("grammar progress, sentence cards and lookups reach the other device; stars never go down", async () => {
+  // The laptop's one star is newer than the phone's three: the three must still win.
+  phone.setItem("grammarRoadmap", JSON.stringify([{ id: "a1-be", stars: 3, updatedAt: "2026-12-01T00:00:00.000Z" }]));
+  laptop.setItem("grammarRoadmap", JSON.stringify([{ id: "a1-be", stars: 1, updatedAt: "2026-12-10T00:00:00.000Z" }]));
+  phone.setItem("sentenceCards", JSON.stringify([{ id: "s1", updatedAt: "2026-12-01T00:00:00.000Z" }]));
+  phone.setItem("lookupHistory", JSON.stringify([{ id: "ielts:cat", at: "2026-12-01T00:00:00.000Z" }]));
+  await pair();
+  switchTo(phone);
+  await syncNow();
+  for (const device of [phone, laptop]) {
+    expect(read(device, "grammarRoadmap")).toMatchObject([{ id: "a1-be", stars: 3 }]);
+    expect(read(device, "sentenceCards")).toHaveLength(1);
+    expect(read(device, "lookupHistory")).toHaveLength(1);
+  }
+});

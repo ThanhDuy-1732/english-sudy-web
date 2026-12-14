@@ -226,3 +226,13 @@ describe("backup reminder", () => {
     expect(needsBackup(now)).toBe(true);
   });
 });
+
+test("merging lookup history keeps the 20 newest", () => {
+  const { mergeData } = jest.requireActual<typeof import("../data-transfer")>("../data-transfer");
+  const entries = (from: number) => Array.from({ length: 15 }, (_, i) => ({ id: `w${from + i}`, at: new Date(Date.UTC(2026, 0, from + i)).toISOString() }));
+  localStorage.setItem("lookupHistory", JSON.stringify(entries(1)));
+  mergeData(JSON.stringify({ app: "english-study", version: 1, data: { lookupHistory: JSON.stringify(entries(16)) } }));
+  const merged = JSON.parse(localStorage.getItem("lookupHistory")!) as { id: string }[];
+  expect(merged).toHaveLength(20);
+  expect(merged[0].id).toBe("w30");
+});

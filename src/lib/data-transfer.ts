@@ -107,7 +107,9 @@ const IDENTITY: Record<string, (item: Item) => string> = {
 };
 
 // Stored newest-first by their owners; keep that order after merging.
-const NEWEST_FIRST = new Set(["learningSessions", "examAttempts", "speakingSessions", "writingSubmissions", "unifiedMistakes"]);
+const NEWEST_FIRST = new Set(["learningSessions", "examAttempts", "speakingSessions", "writingSubmissions", "unifiedMistakes", "lookupHistory"]);
+// Lists their owner keeps short; a merge must not grow them.
+const MAX_ITEMS: Record<string, number> = { lookupHistory: 20 };
 // ISO timestamps where the later value is the right one.
 const LATEST_WINS = new Set(["lastSpeakingAt", "lastWritingAt", "lastBackupAt"]);
 
@@ -126,6 +128,8 @@ function incomingWins(key: string, local: Item, incoming: Item): boolean {
   if (key === "dailyChallenge") return Boolean(incoming.completed) && !local.completed;
   // A word seen on either device must stay seen after a merge, or it reappears as new.
   if (key === "wordBank") return Boolean(incoming.seenAt) && !local.seenAt;
+  // Stars and a passed level test are earned once; a later, weaker record must not undo them.
+  if (key === "grammarRoadmap") return Number(incoming.stars ?? 0) > Number(local.stars ?? 0) || (Boolean(incoming.passed) && !local.passed);
   return stamp(incoming) > stamp(local);
 }
 
@@ -143,7 +147,8 @@ function mergeList(key: string, local: unknown[], incoming: unknown[]): unknown[
     if (current === undefined || (isRecord(current) && isRecord(item) && incomingWins(key, current, item))) merged.set(id, item);
   }
   const result = [...merged.values()];
-  return NEWEST_FIRST.has(key) ? result.sort((a, b) => stamp(b as Item) - stamp(a as Item)) : result;
+  if (NEWEST_FIRST.has(key)) result.sort((a, b) => stamp(b as Item) - stamp(a as Item));
+  return result.slice(0, MAX_ITEMS[key]);
 }
 
 const idOf = (key: string, item: unknown) => (isRecord(item) ? identityOf(key)(item) : String(item));

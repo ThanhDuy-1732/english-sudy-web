@@ -1,5 +1,6 @@
 import { getAttempts } from "./exam/exam-storage";
 import { getSpeaking } from "./speech/speaking-storage";
+import { hasBand } from "./speech/types";
 import { getWriting } from "./write/writing-storage";
 import { getLearnedWords } from "./storage";
 import {
@@ -46,7 +47,7 @@ function examInputs(skill: "reading" | "listening", parts: ExamPart[]): MasteryI
 }
 
 function speakingInputs(): MasteryInput[] {
-  const map = byCategory(getSpeaking(), (r) => r.mode, (r) => ({ correct: r.feedback.overall >= 6, at: r.createdAt }));
+  const map = byCategory(getSpeaking().filter(hasBand), (r) => r.mode, (r) => ({ correct: r.feedback.overall >= 6, at: r.createdAt }));
   return toInputs("speaking", map);
 }
 

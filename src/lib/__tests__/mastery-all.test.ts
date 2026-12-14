@@ -40,3 +40,10 @@ test("computes mastery for every skill with data, keeps skills with no data abse
 test("returns empty array when there is no data anywhere", () => {
   expect(recomputeMastery()).toEqual([]);
 });
+
+test("roleplay and shadowing carry no score, so they do not count as failed answers", () => {
+  for (const mode of ["roleplay", "shadowing"] as const) {
+    saveSpeaking({ id: mode, mode, prompt: "", transcript: "", durationSec: 30, feedback: { overall: 0 } as SpeakingRecord["feedback"], createdAt: new Date().toISOString() });
+  }
+  expect(recomputeMastery()).toEqual([]);
+});

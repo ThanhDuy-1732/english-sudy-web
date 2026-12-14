@@ -4,6 +4,7 @@ import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
 import { getLearnedWords } from "@/lib/storage";
 import { getMistakes } from "@/lib/mistakes";
+import { hasBand } from "@/lib/speech/types";
 import { getSpeaking } from "@/lib/speech/speaking-storage";
 import { getWriting } from "@/lib/write/writing-storage";
 
@@ -36,7 +37,7 @@ function search(query: string): SearchResult[] {
   for (const r of getSpeaking()) {
     if (r.prompt.toLowerCase().includes(q) || r.transcript.toLowerCase().includes(q)) {
       results.push({ type: "speaking", title: r.prompt.slice(0, 60),
-        subtitle: `Band ${r.feedback.overall.toFixed(1)} · ${new Date(r.createdAt).toLocaleDateString("vi-VN")}`,
+        subtitle: `${hasBand(r) ? `Band ${r.feedback.overall.toFixed(1)} · ` : ""}${new Date(r.createdAt).toLocaleDateString("vi-VN")}`,
         href: "/speak/history" });
     }
   }

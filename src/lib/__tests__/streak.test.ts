@@ -63,3 +63,9 @@ test("empty sessions returns zeros", () => {
   expect(result.longestStreak).toBe(0);
   expect(result.activeDaysThisWeek).toBe(0);
 });
+
+test("the streak holds until today is over", () => {
+  const sessions = [makeSession("2026-09-20"), makeSession("2026-09-21")];
+  expect(computeStreak(sessions, new Date("2026-09-22T08:00:00")).currentStreak).toBe(2);
+  expect(computeStreak(sessions, new Date("2026-09-23T08:00:00")).currentStreak).toBe(0);
+});
