@@ -46,7 +46,7 @@ scenario("practise a Chinese card: fill-blank and quiz", async ({ browser, check
   check("Chinese answer with a space and 。 is accepted", /Đúng rồi/.test(await faceText(page)), await faceText(page));
   await goto(page, "/vocab/quiz"); await sleep(800);
   await page.evaluate(() => [...document.querySelectorAll('[role="radio"]')].find((r) => r.innerText.trim() === "中文")?.click()); await sleep(200);
-  await clickText(page, "5"); await clickText(page, "Bắt đầu"); await sleep(600);
+  await clickText(page, "Bắt đầu"); await sleep(600);
   const question = await page.evaluate(() => document.querySelector("main .postcard p")?.innerText ?? "");
   check("quiz asks a Chinese word", /^(学生|老师|朋友|医生)$/.test(question), question);
 });

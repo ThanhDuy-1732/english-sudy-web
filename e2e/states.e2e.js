@@ -4,8 +4,8 @@ const { baseSeed, aiMocks } = require("./fixtures");
 
 const states = {
   "review card flipped": async (p) => { await goto(p, "/review"); await p.click('button[aria-label^="Xem nghĩa của"]'); await sleep(1800); },
-  "vocab quiz question": async (p) => { await goto(p, "/vocab/quiz"); await clickText(p, "5"); await clickText(p, "Bắt đầu"); await sleep(1000); },
-  "vocab quiz answered": async (p) => { await goto(p, "/vocab/quiz"); await clickText(p, "5"); await clickText(p, "Bắt đầu"); await sleep(800); await p.evaluate(() => [...document.querySelectorAll("main button")].filter((b) => b.innerText.length > 1 && !/Tiếp/.test(b.innerText))[0]?.click()); await sleep(600); },
+  "vocab quiz question": async (p) => { await goto(p, "/vocab/quiz"); await clickText(p, "Bắt đầu"); await sleep(1000); },
+  "vocab quiz answered": async (p) => { await goto(p, "/vocab/quiz"); await clickText(p, "Bắt đầu"); await sleep(800); await p.evaluate(() => [...document.querySelectorAll("main button")].filter((b) => b.innerText.length > 1 && !/Tiếp/.test(b.innerText))[0]?.click()); await sleep(600); },
   "grammar quiz question": async (p) => { await goto(p, "/grammar/quiz"); await clickText(p, "5"); await clickText(p, "Bắt đầu"); await waitText(p, "1/5", 15000); },
   "home flashcards flipped": async (p) => { await goto(p, "/"); await clickText(p, "Gieo 5 từ mới"); await sleep(1500); await p.evaluate(() => document.querySelectorAll('button[aria-label^="Xem nghĩa của"]').forEach((b, i) => i < 3 && b.click())); await sleep(2000); },
   "home quiz modal": async (p) => { await goto(p, "/"); await clickText(p, "Gieo 5 từ mới"); await sleep(1500); await p.evaluate(() => document.querySelectorAll('button[aria-label^="Xem nghĩa của"]').forEach((b) => b.click())); await sleep(2000); await clickText(p, "Kiểm tra kiến thức"); await sleep(800); },

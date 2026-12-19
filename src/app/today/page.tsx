@@ -206,6 +206,11 @@ export default function TodayPage() {
           </section>
         )}
         {goal && <GoalCard goal={goal} />}
+        <section aria-label="Đố nhanh" className="panel p-5">
+          <h2 className="section-title">Đố nhanh</h2>
+          <p className="mt-0.5 text-sm text-muted">10 câu từ chính các từ bạn đã lưu, khoảng 2 phút.</p>
+          <Link href="/vocab/quiz" className="btn btn-secondary mt-3">Đố tôi</Link>
+        </section>
         <section aria-label="Gieo hạt mới" className="rounded-3xl bg-warn-soft p-5">
           <h2 className="section-title">Gieo hạt mới</h2>
           <p className="mt-0.5 text-sm text-muted">Mỗi ngày gieo vài từ, vườn sẽ lớn dần.</p>

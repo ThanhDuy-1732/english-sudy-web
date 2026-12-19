@@ -1,3 +1,4 @@
+import { answersMatch } from "./answer-match";
 import { LEARN_LANGS, langOf, type LearnLang } from "./languages";
 import type { LearnedWord } from "./storage";
 
@@ -25,4 +26,36 @@ export function buildMCQ(word: LearnedWord, allWords: LearnedWord[]): MCQQuestio
   }
   const options = [...distractors, word.meaning].sort(() => Math.random() - 0.5);
   return { type: "mcq", word: word.word, meaning: word.meaning, options, answer: word.meaning };
+}
+
+export type QuizKind = "meaning" | "listen" | "recall";
+export interface QuickQuestion { kind: QuizKind; word: LearnedWord; options: string[] }
+
+const KINDS: QuizKind[] = ["meaning", "listen", "recall"];
+
+/** Words for one round: due ones first, then the hardest to remember (FSRS difficulty, then mastery); ties are random. */
+export function pickWords(words: LearnedWord[], now = new Date(), count = 10): LearnedWord[] {
+  const nowIso = now.toISOString();
+  const isDue = (w: LearnedWord) => Number((w.nextReviewAt ?? nowIso) <= nowIso);
+  return words
+    .filter((w) => w.meaning)
+    .sort(() => Math.random() - 0.5)
+    .sort((a, b) => isDue(b) - isDue(a) || (b.difficulty ?? 5) - (a.difficulty ?? 5) || (a.mastery ?? 0) - (b.mastery ?? 0))
+    .slice(0, count);
+}
+
+/** Kinds take turns; `allWords` supplies the wrong options. A device that can't read aloud gets recall instead of listening. */
+export function buildRound(words: LearnedWord[], allWords: LearnedWord[], canSpeak: boolean): QuickQuestion[] {
+  return words.map((word, i) => {
+    const kind = KINDS[i % KINDS.length] === "listen" && !canSpeak ? "recall" : KINDS[i % KINDS.length];
+    return { kind, word, options: kind === "meaning" ? buildMCQ(word, allWords).options : [] };
+  });
+}
+
+/** Choosing matches the meaning; typing matches the word. From a meaning alone, any saved word with that meaning counts. */
+export function isCorrect(question: QuickQuestion, answer: string, allWords: LearnedWord[], lang: LearnLang): boolean {
+  const { kind, word } = question;
+  if (kind === "meaning") return answer === word.meaning;
+  const accepted = kind === "recall" ? [word, ...allWords.filter((w) => w.meaning === word.meaning)] : [word];
+  return accepted.some((w) => answersMatch(answer, w.word, lang, w.reading));
 }
