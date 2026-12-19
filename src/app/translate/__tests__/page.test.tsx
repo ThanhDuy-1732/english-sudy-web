@@ -293,3 +293,17 @@ test("the translation is scrolled into view", async () => {
   await screen.findByText("您好，我想订两个人的位子。");
   expect(scroll).toHaveBeenCalled();
 });
+
+test("Anh sang Việt: hai từ gốc khác nhau cùng một nghĩa đều gieo được", async () => {
+  const toVi = { detected: "en", vietnamese: "to lớn", results: [{ tone: "polite", text: "to lớn", note: "" }] };
+  mockFetch(toVi);
+  localStorage.setItem("translatePair", JSON.stringify({ from: "auto", to: "vi" }));
+  render(<TranslatePage />);
+  for (const word of ["huge", "enormous"]) {
+    type(word);
+    fireEvent.click(screen.getByRole("button", { name: "Dịch" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Gieo từ gốc" }));
+  }
+  const words = JSON.parse(localStorage.getItem("learnedWords") ?? "[]");
+  expect(words.map((w: { word: string }) => w.word)).toEqual(["huge", "enormous"]);
+});

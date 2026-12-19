@@ -69,9 +69,10 @@ export default function ConversationPage() {
       const data = (await res.json().catch(() => ({}))) as { error?: string; results?: TranslationResult[] };
       const result = data.results?.[0];
       if (!res.ok || !result) throw new Error(data.error ?? "Không dịch được lúc này. Vui lòng thử lại.");
+      // Into Vietnamese, `reading` belongs to the source text, not to the translation shown here.
       setTurns((prev) => [
         ...prev,
-        { id: nextId.current++, side, from, to, original: text, translation: result.text, reading: result.reading },
+        { id: nextId.current++, side, from, to, original: text, translation: result.text, reading: to === "vi" ? undefined : result.reading },
       ]);
       speakCode(result.text, TRANSLATE_INFO[to].voice, settings);
     } catch (caught) {

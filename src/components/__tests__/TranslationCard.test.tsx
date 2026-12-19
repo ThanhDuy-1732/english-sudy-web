@@ -112,3 +112,30 @@ test("lưu thất bại thì báo lỗi và cho thử lại", () => {
   expect(screen.getByRole("status")).toHaveTextContent("Không lưu được");
   expect(screen.getByRole("button", { name: "Gieo vào vườn" })).toBeEnabled();
 });
+
+const TO_VI: TranslationResult = {
+  tone: "polite", text: "vô tri", reading: "/ˈmaɪndləs/", note: "", example: "It was mindless work.", exampleVi: "Đó là việc chẳng cần nghĩ.",
+};
+const savedWords = () => JSON.parse(localStorage.getItem("learnedWords") ?? "[]");
+
+test("dịch sang tiếng Việt: gieo từ gốc với nghĩa, phiên âm và câu ví dụ của nó", () => {
+  render(<TranslationCard result={TO_VI} to="vi" vietnamese="vô tri, không cần nghĩ" source={{ text: "mindless.", lang: "en" }} />);
+  expect(screen.getByText("It was mindless work.")).toHaveAttribute("lang", "en");
+  fireEvent.click(screen.getByRole("button", { name: "Gieo từ gốc" }));
+  expect(savedWords()).toEqual([
+    expect.objectContaining({ word: "mindless", meaning: "vô tri, không cần nghĩ", lang: "en", reading: "/ˈmaɪndləs/", example: "It was mindless work.", topic: "Dịch" }),
+  ]);
+  expect(screen.getByRole("button", { name: "Đã gieo" })).toBeDisabled();
+});
+
+test("ví dụ không chứa từ gốc (lịch sử cũ có ví dụ tiếng Việt) thì không lưu", () => {
+  render(<TranslationCard result={{ ...TO_VI, example: "Công việc vô tri." }} to="vi" vietnamese="vô tri" source={{ text: "mindless", lang: "en" }} />);
+  fireEvent.click(screen.getByRole("button", { name: "Gieo từ gốc" }));
+  expect(savedWords()[0].example).toBe("");
+});
+
+test("câu gốc dài không gieo được mà có hướng dẫn", () => {
+  render(<TranslationCard result={TO_VI} to="vi" vietnamese="" source={{ text: "I would like to book a table for two.", lang: "en" }} />);
+  expect(screen.queryByRole("button", { name: "Gieo từ gốc" })).toBeNull();
+  expect(screen.getByText(/dịch riêng từ/)).toBeInTheDocument();
+});

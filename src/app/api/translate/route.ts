@@ -74,7 +74,12 @@ function buildPrompt(text: string, from: TranslateLang | "auto", to: TranslateLa
           ? 'For "reading": Revised Romanization.'
           : to === "en"
             ? 'For "reading": the IPA transcription between slashes, e.g. "/ˈmaɪndləs/".'
-            : 'Omit "reading".';
+            : `"reading" is how the SOURCE text is read, only when it is a single word or short phrase (omit it for a full sentence): IPA between slashes for English, e.g. "/ˈmaɪndləs/"; pinyin with tone marks for Chinese; kana for Japanese; Revised Romanization for Korean.`;
+  // Into Vietnamese the learner is meeting a foreign word, so the example must show that word, not its translation.
+  const example =
+    to === "vi"
+      ? `one short natural sentence in the language of the source text (never Vietnamese) that uses the source word or phrase exactly as given`
+      : `one short natural sentence in ${target} that uses that exact word`;
 
   return `You are a translator helping a Vietnamese learner.
 ${task}
@@ -92,7 +97,7 @@ ${
 If the text is a single word or a short phrase, not a full sentence, translate it as a word or phrase, like a dictionary would:
 keep its part of speech, never add a subject or verb to turn it into a sentence (e.g. "vô tri" → "mindless", not "I am not knowledgeable.").
 For each tone, pick the word or phrase that register would use (slang for casual, the plain word for polite, the formal word for formal).
-Only for a single word or short phrase, add to each result "example": one short natural sentence in ${target} that uses that exact word,
+Only for a single word or short phrase, add to each result "example": ${example},
 and "exampleVi": its Vietnamese meaning. For a full sentence, omit both.
 
 Make each natural for the target culture: use honorifics and register correctly for Japanese and Korean, and the 您 vs 你 distinction for Chinese.

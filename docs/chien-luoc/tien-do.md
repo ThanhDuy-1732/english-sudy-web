@@ -19,7 +19,7 @@ Cập nhật: 2026-12-19
 | Đồng bộ 3 key, sửa 5 lỗi | phiên chính | Tuần 1 | xong | commit `19b598c`, đã push | |
 | Xuất file sao lưu, ghi mốc nền (ngày học ở `/activity`, số thẻ đến hạn) | chủ dự án | Tuần 1 | chưa làm | – | Chưa có dấu hiệu đã làm |
 | Roleplay bằng giọng và gợi ý | phiên chính | Tuần 2 | xong | commit `5169a0d`, đã push | Đợt 2.6 ở [tiến độ review](../review/tien-do.md); chưa thử mic và AI thật |
-| Giữ từ gốc khi dịch Anh sang Việt | chưa giao | Tuần 2 | chưa làm | – | Đợt 2.5 |
+| Giữ từ gốc khi dịch Anh sang Việt | phiên chính | Tuần 2 | xong | `TranslationCard`, "Gieo từ gốc" | Đợt 2.5 |
 | Thử tay thẻ nói: 20 câu trong 7 ngày | chủ dự án | Tuần 2 | chưa làm | – | Cổng cho I1 |
 | Đố nhanh (ngoài lộ trình): thay `/vocab/quiz`, gộp một phần các quiz từ | phiên chính | - | xong | commit `b700b7c`, đã push | Quiz "Kiểm tra kiến thức" ở `/` vẫn giữ |
 | Chỉ dùng, không làm thêm; kiểm đề AI nếu có người làm đề | chưa giao | Tuần 3 | chưa làm | – | 0–2 ngày |

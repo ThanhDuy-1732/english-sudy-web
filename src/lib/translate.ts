@@ -1,4 +1,5 @@
 import { readStored } from "./safe-json";
+import { answerTokens } from "./answer-match";
 import { LANG_INFO, isLearnLang, type LearnLang } from "./languages";
 
 // Translator languages: the learner's languages plus Vietnamese as a source/target.
@@ -155,6 +156,14 @@ export function addHistory(entry: HistoryEntry): void {
 }
 
 export const MAX_TRANSLATE_CHARS = 1000;
+
+/** Longest source worth a flashcard: words for en/ko, characters for zh/ja. Longer text is too hard to review. */
+const MAX_SEED = { en: 6, ko: 6, zh: 10, ja: 10 } as const;
+
+export const isSeedable = (text: string, lang: LearnLang) => {
+  const size = answerTokens(text, lang).length;
+  return size > 0 && size <= MAX_SEED[lang];
+};
 
 /**
  * Text another app shared into /translate (manifest share_target). Apps put the selection in `text` or `title`

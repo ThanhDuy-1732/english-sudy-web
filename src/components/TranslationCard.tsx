@@ -4,24 +4,37 @@ import { useState } from "react";
 import { saveLearnedWord } from "@/lib/storage";
 import { speakCode } from "@/lib/speech-voice";
 import { useVoiceSettings } from "@/lib/useVoiceSettings";
-import { TONES, TRANSLATE_INFO, type TranslationResult, type TranslateLang } from "@/lib/translate";
+import { TONES, TRANSLATE_INFO, isSeedable, type TranslationResult, type TranslateLang } from "@/lib/translate";
+import { normalizeAnswer } from "@/lib/answer-match";
 import { isLearnLang } from "@/lib/languages";
 
-/** One tone of a translation: the phrase, its reading, when to use it, playback, copy, and "Gieo vào vườn". */
+/** One tone of a translation: the phrase, its reading, when to use it, playback, copy, and "Gieo vào vườn" (into Vietnamese: "Gieo từ gốc"). */
 export function TranslationCard({
   result,
   to,
   vietnamese,
+  source,
 }: {
   result: TranslationResult;
   to: TranslateLang;
   vietnamese: string;
+  /** What was translated; needed to save the original word when the translation is Vietnamese. */
+  source?: { text: string; lang: TranslateLang };
 }) {
   const { settings } = useVoiceSettings();
   const [status, setStatus] = useState<string | null>(null);
   const [saved, setSaved] = useState<"new" | "exists" | null>(null);
   const info = TRANSLATE_INFO[to];
   const toneLabel = TONES.find((tone) => tone.tone === result.tone)?.label ?? result.tone;
+
+  // Into Vietnamese the word worth keeping is the original one; reading and example then describe it.
+  const original = to === "vi" && source && isLearnLang(source.lang) ? { text: source.text.trim().replace(/[.,;:。，、]+$/, ""), lang: source.lang } : null;
+  const canSeedOriginal = original !== null && isSeedable(original.text, original.lang);
+  // Older history entries have a Vietnamese example here: keep only one that shows the original word.
+  const example =
+    original && !normalizeAnswer(result.example ?? "", original.lang).includes(normalizeAnswer(original.text, original.lang)) ? undefined : result.example;
+  const exampleLang = original?.lang ?? to;
+  const seed = canSeedOriginal ? { word: original.text, lang: original.lang } : isLearnLang(to) ? { word: result.text, lang: to } : null;
 
   async function copy() {
     try {
@@ -34,15 +47,16 @@ export function TranslationCard({
   }
 
   function save() {
+    if (!seed) return;
     let added: boolean;
     try {
       added = saveLearnedWord({
-        word: result.text,
-        meaning: vietnamese,
-        example: result.example ?? "",
+        word: seed.word,
+        meaning: vietnamese || result.text,
+        example: example ?? "",
         topic: "Dịch",
         learnedAt: new Date().toISOString(),
-        lang: isLearnLang(to) ? to : undefined,
+        lang: seed.lang,
         reading: result.reading,
       });
     } catch {
@@ -68,16 +82,28 @@ export function TranslationCard({
       >
         {result.text}
       </p>
-      {result.reading && <p className="mt-1 text-sm text-muted">{result.reading}</p>}
-      {result.example && (
+      {canSeedOriginal ? (
+        <p className="mt-1 text-sm text-muted">
+          <span lang={TRANSLATE_INFO[original.lang].htmlLang} className={`font-semibold text-ink ${original.lang === "en" ? "font-en" : "font-sans"}`}>
+            {original.text}
+          </span>{" "}
+          {result.reading}
+        </p>
+      ) : (
+        to !== "vi" && result.reading && <p className="mt-1 text-sm text-muted">{result.reading}</p>
+      )}
+      {example && (
         <p className="mt-2 text-sm leading-relaxed">
-          <span lang={info.htmlLang} className={to === "en" ? "font-en italic text-ink/80" : "font-sans text-ink/80"}>
-            {result.example}
+          <span lang={TRANSLATE_INFO[exampleLang].htmlLang} className={exampleLang === "en" ? "font-en italic text-ink/80" : "font-sans text-ink/80"}>
+            {example}
           </span>
           {result.exampleVi && <span className="block text-muted">{result.exampleVi}</span>}
         </p>
       )}
       <p className="mt-2 text-sm leading-relaxed text-muted">{result.note}</p>
+      {original && !canSeedOriginal && (
+        <p className="mt-2 text-sm text-muted">Câu dài khó ôn. Muốn gieo, hãy dịch riêng từ hoặc cụm bạn cần nhớ.</p>
+      )}
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <button
@@ -96,9 +122,9 @@ export function TranslationCard({
             {status}
           </span>
         )}
-        {isLearnLang(to) && (
+        {seed && (
           <button type="button" onClick={save} disabled={saved !== null} className="btn btn-secondary ml-auto text-sm disabled:opacity-60">
-            {saved === "new" ? "Đã gieo" : saved === "exists" ? "Đã có trong vườn" : "Gieo vào vườn"}
+            {saved === "new" ? "Đã gieo" : saved === "exists" ? "Đã có trong vườn" : canSeedOriginal ? "Gieo từ gốc" : "Gieo vào vườn"}
           </button>
         )}
       </div>

@@ -320,10 +320,11 @@ export default function TranslatePage() {
           <div className="grid gap-4 sm:grid-cols-2">
             {results.map((result) => (
               <TranslationCard
-                key={`${resultPair.to}-${result.tone}-${result.text}`}
+                key={`${resultText}-${resultPair.to}-${result.tone}-${result.text}`}
                 result={result}
                 to={resultPair.to}
                 vietnamese={vietnamese}
+                source={detected ? { text: resultText, lang: resultPair.from === "auto" ? detected : resultPair.from } : undefined}
               />
             ))}
           </div>

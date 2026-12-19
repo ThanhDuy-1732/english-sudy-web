@@ -201,3 +201,15 @@ test("đích tiếng Hàn mà mọi provider đều trả chữ Việt → 503",
   mockCallTask.mockResolvedValue({ text: VIETNAMESE_ECHO, providerId: "cohere" });
   expect((await post({ text: "Xin chào", from: "vi", to: "ko", tone: "polite" })).status).toBe(503);
 });
+
+test("đích tiếng Việt: xin phiên âm của từ gốc và ví dụ bằng ngôn ngữ gốc", async () => {
+  mockCallTask.mockResolvedValue({
+    text: JSON.stringify({ detected: "en", vietnamese: "vô tri", results: [{ tone: "polite", text: "vô tri", reading: "/ˈmaɪndləs/", note: "", example: "It was mindless work.", exampleVi: "Việc chẳng cần nghĩ." }] }),
+    providerId: "groq",
+  });
+  const data = await (await post({ text: "mindless", from: "auto", to: "vi", tone: "polite" })).json();
+  expect(data.results[0]).toMatchObject({ reading: "/ˈmaɪndləs/", example: "It was mindless work." });
+  const { prompt } = mockCallTask.mock.calls[0][0];
+  expect(prompt).toContain("how the SOURCE text is read");
+  expect(prompt).toContain("never Vietnamese");
+});
