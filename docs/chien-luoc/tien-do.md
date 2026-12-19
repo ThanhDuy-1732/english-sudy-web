@@ -1,5 +1,5 @@
 # Tiến độ – Phòng Chiến lược (ThankZ English)
-Cập nhật: 2026-12-14
+Cập nhật: 2026-12-19
 
 | Việc | Phụ trách | Hạn | Trạng thái | Kết quả | Ghi chú |
 |---|---|---|---|---|---|
@@ -16,8 +16,12 @@ Cập nhật: 2026-12-14
 
 | Việc | Phụ trách | Hạn | Trạng thái | Kết quả | Ghi chú |
 |---|---|---|---|---|---|
-| Xuất file sao lưu, đồng bộ 3 key, sửa 5 lỗi, ghi mốc nền | phiên chính | Tuần 1 | đang làm | mã chưa commit | Đồng bộ và sửa lỗi xong; còn sao lưu, mốc nền |
-| Giữ từ gốc khi dịch Anh sang Việt; roleplay bằng giọng và gợi ý; thử tay thẻ nói | chưa giao | Tuần 2 | chưa làm | – | 2–3 ngày; thử tay 20 câu trong 7 ngày |
+| Đồng bộ 3 key, sửa 5 lỗi | phiên chính | Tuần 1 | xong | commit `19b598c`, đã push | |
+| Xuất file sao lưu, ghi mốc nền (ngày học ở `/activity`, số thẻ đến hạn) | chủ dự án | Tuần 1 | chưa làm | – | Chưa có dấu hiệu đã làm |
+| Roleplay bằng giọng và gợi ý | phiên chính | Tuần 2 | xong | commit `5169a0d`, đã push | Đợt 2.6 ở [tiến độ review](../review/tien-do.md); chưa thử mic và AI thật |
+| Giữ từ gốc khi dịch Anh sang Việt | chưa giao | Tuần 2 | chưa làm | – | Đợt 2.5 |
+| Thử tay thẻ nói: 20 câu trong 7 ngày | chủ dự án | Tuần 2 | chưa làm | – | Cổng cho I1 |
+| Đố nhanh (ngoài lộ trình): thay `/vocab/quiz`, gộp một phần các quiz từ | phiên chính | - | xong | commit `b700b7c`, đã push | Quiz "Kiểm tra kiến thức" ở `/` vẫn giữ |
 | Chỉ dùng, không làm thêm; kiểm đề AI nếu có người làm đề | chưa giao | Tuần 3 | chưa làm | – | 0–2 ngày |
 | Thẻ "Nói ra được" (I1) | chưa giao | Tuần 4 | chưa làm | – | 0–6 ngày; ghi âm dưới 4/7 ngày thì không làm |
 
@@ -32,10 +36,12 @@ Chủ dự án cần trả lời 4 câu hỏi:
 
 ## Tiếp theo
 1. Chủ dự án trả lời 4 câu hỏi và giao người phụ trách tuần 1.
-2. Commit và deploy đợt sửa tuần 1, xuất file sao lưu, ghi mốc nền.
+2. Chủ dự án xuất file sao lưu, ghi mốc nền, thử bản deploy trên điện thoại thật (mic, tự đọc, câu nghe của Đố nhanh).
 3. Sửa E1–E15 vào 4 báo cáo nếu còn dùng chúng làm căn cứ; sau đó kiểm lại E1–E4 và E7.
 
-## Tuần 1 đã làm (2026-12-14, chưa commit)
+## Tuần 1 đã làm (2026-12-14, commit `19b598c`)
+
+- Sau đó, đợt 1 của đánh giá web: commit `9663068`, báo cáo `9a912b2`, đã push; Vercel báo deploy thành công cho `9a912b2` (kiểm 2026-12-15); 921 test qua. Chưa thử trên điện thoại thật.
 
 - Đồng bộ thêm `grammarRoadmap` (giữ số sao cao nhất), `sentenceCards`, `lookupHistory` (tối đa 20).
 - Roleplay và shadowing không còn điểm band (mastery, biểu đồ, lịch sử, tìm kiếm).
