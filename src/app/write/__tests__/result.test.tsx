@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import WritingResultPage from "../result/[id]/page";
+import { getSentenceCards } from "@/lib/sentence-cards";
 
 const push = jest.fn();
 jest.mock("next/navigation", () => ({ useRouter: () => ({ push }), useParams: () => ({ id: "r1" }) }));
@@ -48,4 +49,21 @@ test("Viết lại goes back to the task the record came from, or to the task li
   render(<WritingResultPage />);
   fireEvent.click(screen.getByRole("button", { name: "Viết lại" }));
   expect(push).toHaveBeenLastCalledWith("/write");
+});
+
+test("a corrected sentence can be saved for review and stays saved; advice on ideas or structure cannot", () => {
+  const saved = record("ielts_task2");
+  const annotations = [
+    { excerpt: "He go to school.", issue: "Subject-verb agreement", category: "grammar", suggestion: "He goes to school." },
+    { excerpt: "First point.", issue: "No topic sentence", category: "cohesion", suggestion: "Open with your main idea." },
+  ];
+  localStorage.setItem("writingSubmissions", JSON.stringify([{ ...saved, feedback: { ...saved.feedback, annotations } }]));
+  const view = render(<WritingResultPage />);
+  fireEvent.click(screen.getByRole("button", { name: "Lưu để ôn" })); // the only one on the page
+  expect(getSentenceCards()).toEqual([
+    expect.objectContaining({ topicName: "IELTS Task 2", sentence: "He go to school.", ruleName: "He goes to school.", explanation: "Subject-verb agreement" }),
+  ]);
+  view.unmount();
+  render(<WritingResultPage />);
+  expect(screen.getByRole("button", { name: "✓ Đã lưu để ôn" })).toBeDisabled();
 });

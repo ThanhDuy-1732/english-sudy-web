@@ -3,8 +3,8 @@
 import { aiFetch } from "@/lib/ai-fetch";
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { saveLearnedWord } from "@/lib/storage";
 import { getWriting, setWritingModelAnswer } from "@/lib/write/writing-storage";
+import SaveCorrection from "@/components/SaveCorrection";
 
 interface WritingFeedback {
   bands: { task: number; coherence: number; lexical: number; grammar: number };
@@ -27,6 +27,9 @@ const CATEGORY_COLORS: Record<string, string> = {
   task: "rgb(var(--warn))",
   style: "rgb(var(--muted))",
 };
+
+// These suggestions are the fixed sentence (see the grading prompt); "cohesion" and "task" ones are advice.
+const SENTENCE_FIXES = new Set(["grammar", "vocab", "style"]);
 
 const KIND_TITLES: Record<string, string> = {
   ielts_task1: "IELTS Task 1",
@@ -104,7 +107,7 @@ export default function WritingResultPage() {
       if (result.includes(safeExcerpt)) {
         result = result.replace(
           safeExcerpt,
-          `<mark style="background:${escape(color)}22;border-bottom:2px solid ${escape(color)};border-radius:2px;">${safeExcerpt}</mark>`
+          `<mark style="color:inherit;background:color-mix(in srgb, ${escape(color)} 13%, transparent);border-bottom:2px solid ${escape(color)};border-radius:2px;">${safeExcerpt}</mark>`
         );
       }
     }
@@ -155,6 +158,9 @@ export default function WritingResultPage() {
               <p className="ann-excerpt">&ldquo;{ann.excerpt}&rdquo;</p>
               <p className="ann-issue">{ann.issue}</p>
               <p className="ann-suggestion">✓ {ann.suggestion}</p>
+              {SENTENCE_FIXES.has(ann.category) && ann.excerpt && ann.suggestion && (
+                <SaveCorrection topicId="writing" topic={config.title} correction={{ original: ann.excerpt, fixed: ann.suggestion, note: ann.issue }} />
+              )}
             </div>
           ))}
         </div>

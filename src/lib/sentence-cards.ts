@@ -5,7 +5,7 @@ import { fsrs, type FsrsState, type Quality } from "./srs";
 
 /**
  * Sentences kept for spaced repetition: grammar examples ("+ Ôn tập"; back = the rule it shows) and
- * corrections from roleplay ("Lưu để ôn"; front = the wrong sentence, back = `ruleName`, the fixed one). Scheduled with the same FSRS as words.
+ * corrections from roleplay and writing ("Lưu để ôn"; front = the wrong sentence, back = `ruleName`, the fixed one). Scheduled with the same FSRS as words.
  * Stored as a list of records with `id` and `updatedAt`, so backup/sync merge them item by item.
  */
 export interface SentenceCard {
@@ -30,10 +30,12 @@ export type SentenceSource = Pick<SentenceCard, "sentence" | "topicId" | "topicN
 
 const CORRECTION = "correction";
 
+export interface Correction { original: string; fixed: string; note: string }
+
 /** Card for a sentence the learner got wrong and its fix. */
-export function correctionSource(topicName: string, c: { original: string; fixed: string; note: string }, lang: LearnLang = "en"): SentenceSource {
+export function correctionSource(topicId: string, topicName: string, c: Correction, lang: LearnLang = "en"): SentenceSource {
   return {
-    sentence: c.original, topicId: "roleplay", topicName, ruleId: CORRECTION, ruleName: c.fixed, formula: "", explanation: c.note,
+    sentence: c.original, topicId, topicName, ruleId: CORRECTION, ruleName: c.fixed, formula: "", explanation: c.note,
     ...(lang === "en" ? {} : { lang }),
   };
 }

@@ -10,9 +10,9 @@ import { LANG_INFO, languagePhrase, type LearnLang } from "@/lib/languages";
 import { useLearningLanguages } from "@/lib/useLearningLanguages";
 import { useVoiceSettings } from "@/lib/useVoiceSettings";
 import { speakText } from "@/lib/speech-voice";
-import { addSentenceCard, correctionSource, hasSentenceCard, sentenceCardId } from "@/lib/sentence-cards";
 import { MicButton } from "@/components/MicButton";
 import PronunciationButton from "@/components/PronunciationButton";
+import SaveCorrection from "@/components/SaveCorrection";
 import Segmented from "@/components/Segmented";
 
 const SCENARIOS: Record<string, Scenario> = {
@@ -77,26 +77,6 @@ const SCENARIOS: Record<string, Scenario> = {
     maxTurns: 8,
   },
 };
-
-/** Puts a corrected sentence into the review deck. */
-function SaveCorrection({ topic, correction, lang }: { topic: string; correction: NonNullable<ConversationTurn["correction"]>; lang: LearnLang }) {
-  const source = correctionSource(topic, correction, lang);
-  const [saved, setSaved] = useState(() => hasSentenceCard(sentenceCardId(source.topicId, source.ruleId, source.sentence)));
-  const [failed, setFailed] = useState(false);
-  function save() {
-    try {
-      addSentenceCard(source);
-      setSaved(true);
-    } catch {
-      setFailed(true); // storage full or blocked
-    }
-  }
-  return (
-    <button type="button" onClick={save} disabled={saved} className="chip mt-2">
-      {saved ? "✓ Đã lưu để ôn" : failed ? "Không lưu được, thử lại" : "Lưu để ôn"}
-    </button>
-  );
-}
 
 export default function RoleplayPage() {
   const { id } = useParams<{ id: string }>();
@@ -286,7 +266,7 @@ export default function RoleplayPage() {
                   <p className="wrong">✗ {c.original}</p>
                   <p className="right">✓ {c.fixed}</p>
                   <p className="note">{c.note}</p>
-                  <SaveCorrection topic={scenario.title} correction={c} lang={lang} />
+                  <SaveCorrection topicId="roleplay" topic={scenario.title} correction={c} lang={lang} />
                 </div>
               ))}
             </div>
@@ -365,7 +345,7 @@ export default function RoleplayPage() {
                   <p className="fix-line"><span aria-hidden="true">✗ </span><span className="sr-only">Câu của bạn: </span><s>{t.correction.original}</s></p>
                   <p className="fix-line"><span aria-hidden="true">✓ </span><span className="sr-only">Nên viết: </span><strong>{t.correction.fixed}</strong></p>
                   {t.correction.note && <p className="fix-note">{t.correction.note}</p>}
-                  <SaveCorrection topic={scenario.title} correction={t.correction} lang={lang} />
+                  <SaveCorrection topicId="roleplay" topic={scenario.title} correction={t.correction} lang={lang} />
                 </details>
               )}
             </div>

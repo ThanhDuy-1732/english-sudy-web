@@ -60,6 +60,7 @@ Grading rules:
 - Score Task Achievement/Response, Coherence & Cohesion, Lexical Resource, Grammatical Range & Accuracy on 0-9 scale.
 - overall = average of the 4 bands, rounded to nearest 0.5.
 - annotations: quote VERBATIM from the student's text in "excerpt". Max 6 annotations.
+- For categories "grammar", "vocab" and "style": "excerpt" is the student's whole sentence and "suggestion" is ONLY that whole sentence rewritten correctly, with no comments. At most one such annotation per sentence: fix all its errors together and name them in "issue".
 ${chartData ? `- Check every figure, trend and comparison the student gives against the chart data. Annotate each one that is wrong with category "task", giving the correct figure in "suggestion".\n` : ""}
 - nextFocus: ONE specific skill for the student to improve next.
 - Be strict. A band 6 response must not be called band 7.
