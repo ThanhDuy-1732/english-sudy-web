@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { EXPLAIN_VI } from "@/lib/explain-vi";
 import { gradeStream } from "@/lib/grade-stream";
 import { buildWritingAnchorBlock } from "@/lib/grading/anchors";
 import { z } from "zod";
@@ -63,6 +64,7 @@ Grading rules:
 - For categories "grammar", "vocab" and "style": "excerpt" is the student's whole sentence and "suggestion" is ONLY that whole sentence rewritten correctly, with no comments. At most one such annotation per sentence: fix all its errors together and name them in "issue".
 ${chartData ? `- Check every figure, trend and comparison the student gives against the chart data. Annotate each one that is wrong with category "task", giving the correct figure in "suggestion".\n` : ""}
 - nextFocus: ONE specific skill for the student to improve next.
+- Write "issue" and "nextFocus", and the "suggestion" of "cohesion" and "task" annotations, ${EXPLAIN_VI}. "excerpt" and every rewritten sentence stay in English.
 - Be strict. A band 6 response must not be called band 7.
 
 Return ONLY JSON:

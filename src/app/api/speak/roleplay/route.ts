@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { EXPLAIN_VI } from "@/lib/explain-vi";
 import { callTask } from "@/lib/ai-tasks";
 import { parseAiJson } from "@/lib/ai-json";
 import { z } from "zod";
@@ -82,14 +83,14 @@ User's latest message: "${userText}"
 
 Instructions:
 1. Reply in-character as ${scenario.aiRole}. Keep the conversation natural and help move toward the goal.
-2. If the user made a grammar/vocabulary error, note it in "correction" — ONLY if it's significant. Give whole sentences, not fragments. Null if no error.
+2. If the user made a grammar/vocabulary error, note it in "correction" — ONLY if it's significant. Give whole sentences, not fragments. Write "note" ${EXPLAIN_VI}. Null if no error.
 3. "goalAchieved": true only if the goal "${scenario.goal}" has been clearly completed in the conversation.
 4. "suggestedReplies": 2-3 natural next things the user could say (in English, as the user role).
 
 Return ONLY JSON:
 {
   "reply": "your in-character response",
-  "correction": {"original": "user's error", "fixed": "corrected version", "note": "brief grammar note"} or null,
+  "correction": {"original": "user's error", "fixed": "corrected version", "note": "short Vietnamese note"} or null,
   "goalAchieved": false,
   "suggestedReplies": ["option 1", "option 2", "option 3"]
 }`;

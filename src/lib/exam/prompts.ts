@@ -1,3 +1,4 @@
+import { EXPLAIN_VI } from "@/lib/explain-vi";
 import type { ExamKind, ExamPart } from "./types";
 
 interface PromptParams {
@@ -17,7 +18,9 @@ function levelToScore(level: number, kind: ExamKind): string {
   }
 }
 
-const BASE_JSON_INSTRUCTION = `Return ONLY valid JSON. No markdown fences, no explanations before or after.`;
+const BASE_JSON_INSTRUCTION = `Write every "explanation" ${EXPLAIN_VI}. Everything else stays in English.
+
+Return ONLY valid JSON. No markdown fences, no explanations before or after.`;
 
 export function buildItemPrompt(params: PromptParams): string {
   const { kind, part, level, topic } = params;

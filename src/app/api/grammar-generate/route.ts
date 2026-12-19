@@ -1,5 +1,6 @@
 import { callTask } from "@/lib/ai-tasks";
 import { NextRequest, NextResponse } from "next/server";
+import { EXPLAIN_VI } from "@/lib/explain-vi";
 import { badJson, readJson } from "@/lib/read-json";
 
 // Vercel: AI providers are tried in turn (25 s each) plus a JSON repair call; 300 s is the Hobby maximum with Fluid compute.
@@ -35,12 +36,13 @@ Return ONLY a JSON object with this exact structure (no markdown, no extra text)
       "id": "sub-rule-kebab-id",
       "name": "Sub-rule Name",
       "formula": "grammatical structure or pattern",
-      "explanation": "Clear 1-2 sentence explanation in plain English",
+      "explanation": "Clear 1-2 sentence explanation in Vietnamese",
       "examples": ["Example sentence 1.", "Example sentence 2.", "Example sentence 3."]
     }
   ]
 }
-Include 3-6 sub-rules covering the key aspects of this topic.`;
+Include 3-6 sub-rules covering the key aspects of this topic.
+Write every "explanation" ${EXPLAIN_VI}. Names, formulas and examples stay in English.`;
 
     const result = await callTask({ task: "grammar-generation", prompt, provider, disabledProviders });
     const cleaned = result.text.replace(/```json\n?|```/g, "").trim();

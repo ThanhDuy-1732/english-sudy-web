@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { EXPLAIN_VI } from "@/lib/explain-vi";
 import { gradeStream } from "@/lib/grade-stream";
 import { buildSpeakingAnchorBlock } from "@/lib/grading/anchors";
 import { z } from "zod";
@@ -61,6 +62,7 @@ Rules:
 - Score fluency, lexical resource, grammatical range & accuracy on the 0-9 scale (0.5 steps).
 - pronunciation must be null — you only see text, not audio.
 - improvements: max 4, each must quote the learner's own words (example), then the fixed version (better).
+- Write "strengths" and "issue" ${EXPLAIN_VI}. "example", "better", "upgradedVersion" and "newVocabulary" stay in English.
 - upgradedVersion: rewrite THEIR answer at one band higher. Keep their ideas and personal details.
 - Be strict. A band 6 answer must not be called band 7.
 - newVocabulary: suggest 2-5 high-value words the learner could have used.

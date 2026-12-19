@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { EXPLAIN_VI } from "@/lib/explain-vi";
 import { callTask } from "@/lib/ai-tasks";
 import { badJson, readJson } from "@/lib/read-json";
 
@@ -20,14 +21,15 @@ Expected answer: ${correctAnswer}
 Student's answer: ${userAnswer}
 
 Decide if the student's answer is correct. Allow minor spelling mistakes (1-2 characters), British/American spelling variants, and article omission.
+Write "feedback" as one sentence ${EXPLAIN_VI}.
 
-Return ONLY JSON: {"correct": true/false, "feedback": "one sentence explanation"}`;
+Return ONLY JSON: {"correct": true/false, "feedback": "one Vietnamese sentence"}`;
 
   const { text, providerId } = await callTask({ task: "exam-grade", prompt });
   try {
     const result = JSON.parse(text.replace(/```(?:json)?/gi, "").trim());
     return NextResponse.json(result, { headers: { "X-Provider-Used": providerId } });
   } catch {
-    return NextResponse.json({ correct: false, feedback: "Could not grade" }, { status: 200 });
+    return NextResponse.json({ correct: false, feedback: "Không chấm được câu này." }, { status: 200 });
   }
 }

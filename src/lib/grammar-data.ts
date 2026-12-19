@@ -25,7 +25,7 @@ export const STATIC_GRAMMAR_TOPICS: GrammarTopic[] = [
         id: "present-simple",
         name: "Present Simple",
         formula: "S + V(s/es)  |  S + do/does + not + V",
-        explanation: "Used for habits, routines, and general truths.",
+        explanation: "Dùng cho thói quen, việc lặp lại và sự thật hiển nhiên.",
         examples: [
           "She works at a hospital.",
           "They don't eat meat.",
@@ -36,7 +36,7 @@ export const STATIC_GRAMMAR_TOPICS: GrammarTopic[] = [
         id: "present-continuous",
         name: "Present Continuous",
         formula: "S + am/is/are + V-ing",
-        explanation: "Used for actions happening right now or temporary situations.",
+        explanation: "Dùng cho việc đang xảy ra ngay lúc nói hoặc tình huống tạm thời.",
         examples: [
           "He is reading a book.",
           "We are staying at a hotel this week.",
@@ -47,7 +47,7 @@ export const STATIC_GRAMMAR_TOPICS: GrammarTopic[] = [
         id: "past-simple",
         name: "Past Simple",
         formula: "S + V2  |  S + did + not + V",
-        explanation: "Used for completed actions at a specific time in the past.",
+        explanation: "Dùng cho việc đã kết thúc tại một thời điểm xác định trong quá khứ.",
         examples: [
           "I visited Paris last summer.",
           "She didn't call me yesterday.",
@@ -58,7 +58,7 @@ export const STATIC_GRAMMAR_TOPICS: GrammarTopic[] = [
         id: "past-perfect",
         name: "Past Perfect",
         formula: "S + had + V3",
-        explanation: "Used for an action that happened before another past action.",
+        explanation: "Dùng cho việc xảy ra trước một việc khác trong quá khứ.",
         examples: [
           "By the time he arrived, we had already eaten.",
           "She had never seen snow before moving to Canada.",
@@ -69,7 +69,7 @@ export const STATIC_GRAMMAR_TOPICS: GrammarTopic[] = [
         id: "future-simple",
         name: "Future Simple",
         formula: "S + will + V",
-        explanation: "Used for decisions made at the moment of speaking and predictions.",
+        explanation: "Dùng cho quyết định đưa ra ngay lúc nói và cho dự đoán.",
         examples: [
           "I will call you tomorrow.",
           "It will probably rain tonight.",
@@ -87,7 +87,7 @@ export const STATIC_GRAMMAR_TOPICS: GrammarTopic[] = [
         name: "can / could",
         formula: "S + can/could + V",
         explanation:
-          "'Can' expresses present ability or permission; 'could' expresses past ability or polite requests.",
+          "'Can' nói về khả năng hoặc sự cho phép ở hiện tại; 'could' nói về khả năng trong quá khứ hoặc lời nhờ lịch sự.",
         examples: [
           "She can speak three languages.",
           "Could you please open the window?",
@@ -99,7 +99,7 @@ export const STATIC_GRAMMAR_TOPICS: GrammarTopic[] = [
         name: "may / might",
         formula: "S + may/might + V",
         explanation:
-          "Both express possibility; 'might' is slightly less certain than 'may'.",
+          "Cả hai đều nói về khả năng có thể xảy ra; 'might' kém chắc chắn hơn 'may' một chút.",
         examples: [
           "It may rain this afternoon.",
           "He might not come to the party.",
@@ -111,7 +111,7 @@ export const STATIC_GRAMMAR_TOPICS: GrammarTopic[] = [
         name: "must / have to",
         formula: "S + must/have to + V",
         explanation:
-          "'Must' expresses internal obligation; 'have to' expresses external obligation.",
+          "'Must' là điều người nói tự thấy cần phải làm; 'have to' là điều bắt buộc do quy định hoặc hoàn cảnh.",
         examples: [
           "You must wear a seatbelt by law.",
           "I have to submit the report by Friday.",
@@ -122,7 +122,7 @@ export const STATIC_GRAMMAR_TOPICS: GrammarTopic[] = [
         id: "should",
         name: "should",
         formula: "S + should + V",
-        explanation: "Expresses advice, recommendation, or expectation.",
+        explanation: "Dùng để khuyên, đề xuất hoặc nói điều được mong đợi.",
         examples: [
           "You should see a doctor.",
           "They should arrive by noon.",
@@ -133,7 +133,7 @@ export const STATIC_GRAMMAR_TOPICS: GrammarTopic[] = [
         id: "would",
         name: "would",
         formula: "S + would + V",
-        explanation: "Used for polite requests, conditional situations, and past habits.",
+        explanation: "Dùng cho lời nhờ lịch sự, tình huống giả định và thói quen trong quá khứ.",
         examples: [
           "Would you like some coffee?",
           "I would travel more if I had more money.",
@@ -150,7 +150,7 @@ export const STATIC_GRAMMAR_TOPICS: GrammarTopic[] = [
         id: "type-0",
         name: "Type 0 - Zero Conditional",
         formula: "If + present simple, present simple",
-        explanation: "Used for general truths and scientific facts.",
+        explanation: "Dùng cho sự thật hiển nhiên và sự thật khoa học.",
         examples: [
           "If you heat water to 100C, it boils.",
           "If it rains, the ground gets wet.",
@@ -161,7 +161,7 @@ export const STATIC_GRAMMAR_TOPICS: GrammarTopic[] = [
         id: "type-1",
         name: "Type 1 - First Conditional",
         formula: "If + present simple, will + V",
-        explanation: "Used for real and possible future situations.",
+        explanation: "Dùng cho tình huống có thật hoặc có thể xảy ra trong tương lai.",
         examples: [
           "If it rains tomorrow, I will stay home.",
           "You will pass the exam if you study hard.",
@@ -172,7 +172,7 @@ export const STATIC_GRAMMAR_TOPICS: GrammarTopic[] = [
         id: "type-2",
         name: "Type 2 - Second Conditional",
         formula: "If + past simple, would + V",
-        explanation: "Used for hypothetical or unlikely present/future situations.",
+        explanation: "Dùng cho tình huống không có thật hoặc khó xảy ra ở hiện tại, tương lai.",
         examples: [
           "If I had more time, I would travel the world.",
           "She would buy a car if she could drive.",
@@ -183,7 +183,7 @@ export const STATIC_GRAMMAR_TOPICS: GrammarTopic[] = [
         id: "type-3",
         name: "Type 3 - Third Conditional",
         formula: "If + past perfect, would have + V3",
-        explanation: "Used to talk about impossible past situations and regrets.",
+        explanation: "Dùng cho điều đã không xảy ra trong quá khứ và sự tiếc nuối.",
         examples: [
           "If I had studied harder, I would have passed.",
           "She wouldn't have missed the bus if she had woken up earlier.",
@@ -201,7 +201,7 @@ export const STATIC_GRAMMAR_TOPICS: GrammarTopic[] = [
         name: "Present Simple Passive",
         formula: "S + am/is/are + V3 (+ by agent)",
         explanation:
-          "Used when the focus is on the action or object rather than the doer.",
+          "Dùng khi muốn nhấn mạnh hành động hoặc đối tượng chịu tác động, không phải người làm.",
         examples: [
           "English is spoken in many countries.",
           "The report is written every month.",
@@ -213,7 +213,7 @@ export const STATIC_GRAMMAR_TOPICS: GrammarTopic[] = [
         name: "Past Simple Passive",
         formula: "S + was/were + V3 (+ by agent)",
         explanation:
-          "Used for completed past actions where the doer is unknown or unimportant.",
+          "Dùng cho việc đã kết thúc trong quá khứ mà người làm không rõ hoặc không quan trọng.",
         examples: [
           "The window was broken last night.",
           "The letters were sent yesterday.",
@@ -224,7 +224,7 @@ export const STATIC_GRAMMAR_TOPICS: GrammarTopic[] = [
         id: "perfect-passive",
         name: "Present Perfect Passive",
         formula: "S + has/have been + V3 (+ by agent)",
-        explanation: "Used when a recent action affects the present; focus on the result.",
+        explanation: "Dùng khi việc vừa xảy ra còn ảnh hưởng đến hiện tại; nhấn mạnh kết quả.",
         examples: [
           "The project has been completed.",
           "Several mistakes have been found in the report.",
@@ -242,7 +242,7 @@ export const STATIC_GRAMMAR_TOPICS: GrammarTopic[] = [
         name: "Defining Relative Clauses",
         formula: "N + who/which/that + clause",
         explanation:
-          "Identifies which person or thing is meant. No commas. Cannot be removed without losing meaning.",
+          "Cho biết đang nói đến người hay vật nào. Không dùng dấu phẩy. Bỏ đi thì câu mất nghĩa.",
         examples: [
           "The man who called you is my brother.",
           "This is the book that changed my life.",
@@ -254,7 +254,7 @@ export const STATIC_GRAMMAR_TOPICS: GrammarTopic[] = [
         name: "Non-Defining Relative Clauses",
         formula: "N, + which/who + clause,",
         explanation:
-          "Adds extra information. Use commas. Can be removed without changing core meaning. Never use 'that'.",
+          "Bổ sung thông tin thêm. Có dấu phẩy. Bỏ đi thì nghĩa chính không đổi. Không dùng 'that'.",
         examples: [
           "My sister, who lives in Hanoi, is a doctor.",
           "The Eiffel Tower, which was built in 1889, is very popular.",
@@ -272,7 +272,7 @@ export const STATIC_GRAMMAR_TOPICS: GrammarTopic[] = [
         name: "Reporting Statements",
         formula: "S + said (that) + clause (tenses shift back one step)",
         explanation:
-          "When reporting what someone said, verb tenses generally shift back one step.",
+          "Khi thuật lại lời người khác, thì của động từ thường lùi một bậc về quá khứ.",
         examples: [
           "'I am tired.' -> She said she was tired.",
           "'We will come.' -> They said they would come.",
@@ -284,7 +284,7 @@ export const STATIC_GRAMMAR_TOPICS: GrammarTopic[] = [
         name: "Reporting Questions",
         formula: "S + asked if/whether + clause | S + asked + wh-word + clause",
         explanation:
-          "Reported questions use statement word order with no inversion and no question mark.",
+          "Câu hỏi thuật lại dùng trật tự như câu kể: không đảo ngữ, không có dấu hỏi.",
         examples: [
           "'Are you coming?' -> She asked if I was coming.",
           "'Where do you live?' -> He asked where I lived.",
@@ -296,7 +296,7 @@ export const STATIC_GRAMMAR_TOPICS: GrammarTopic[] = [
         name: "Reporting Commands",
         formula: "S + told/asked + O + to + V",
         explanation:
-          "Imperatives are reported using 'told' for commands or 'asked' for requests followed by the infinitive.",
+          "Thuật lại câu mệnh lệnh bằng 'told' (ra lệnh) hoặc 'asked' (nhờ), theo sau là to + động từ nguyên mẫu (infinitive).",
         examples: [
           "'Sit down.' -> She told him to sit down.",
           "'Please help me.' -> He asked her to help him.",
@@ -314,7 +314,7 @@ export const STATIC_GRAMMAR_TOPICS: GrammarTopic[] = [
         name: "a / an (Indefinite Article)",
         formula: "a + consonant sound | an + vowel sound",
         explanation:
-          "Used with singular countable nouns when mentioned for the first time or when one of many.",
+          "Dùng với danh từ đếm được số ít khi nhắc đến lần đầu hoặc khi nói một trong nhiều cái.",
         examples: [
           "She is a doctor.",
           "I saw an elephant at the zoo.",
@@ -325,7 +325,7 @@ export const STATIC_GRAMMAR_TOPICS: GrammarTopic[] = [
         id: "the",
         name: "the (Definite Article)",
         formula: "the + noun (singular or plural)",
-        explanation: "Used when the noun is specific, already mentioned, or unique.",
+        explanation: "Dùng khi danh từ đã xác định, đã được nhắc đến hoặc là duy nhất.",
         examples: [
           "The book on the table is mine.",
           "The sun rises in the east.",
@@ -337,7 +337,7 @@ export const STATIC_GRAMMAR_TOPICS: GrammarTopic[] = [
         name: "Zero Article",
         formula: "no article + noun",
         explanation:
-          "No article is used with plural or uncountable nouns for generalizations, proper nouns, and fixed expressions.",
+          "Không dùng mạo từ với danh từ số nhiều hoặc không đếm được khi nói chung, với tên riêng và một số cụm cố định.",
         examples: [
           "Dogs are loyal animals.",
           "She studies medicine at university.",
@@ -355,7 +355,7 @@ export const STATIC_GRAMMAR_TOPICS: GrammarTopic[] = [
         name: "Prepositions of Time",
         formula: "at (specific time) | on (day/date) | in (month/year/period)",
         explanation:
-          "'At' for clock times; 'on' for days and dates; 'in' for longer periods.",
+          "'At' cho giờ; 'on' cho thứ và ngày; 'in' cho khoảng dài hơn như tháng, năm.",
         examples: [
           "The meeting starts at 9 o'clock.",
           "She was born on March 15th.",
@@ -367,7 +367,7 @@ export const STATIC_GRAMMAR_TOPICS: GrammarTopic[] = [
         name: "Prepositions of Place",
         formula: "at (point/location) | on (surface) | in (enclosed space)",
         explanation:
-          "'At' for specific locations; 'on' for surfaces or lines; 'in' for enclosed spaces.",
+          "'At' cho một điểm cụ thể; 'on' cho bề mặt hoặc đường thẳng; 'in' cho không gian khép kín.",
         examples: [
           "She is waiting at the bus stop.",
           "The keys are on the table.",
@@ -378,7 +378,7 @@ export const STATIC_GRAMMAR_TOPICS: GrammarTopic[] = [
         id: "prepositions-movement",
         name: "Prepositions of Movement",
         formula: "to (destination) | into (enclosed) | onto (surface) | through",
-        explanation: "Describe direction and destination of an action.",
+        explanation: "Cho biết hướng và điểm đến của hành động.",
         examples: [
           "We walked to the park.",
           "She jumped into the swimming pool.",

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { EXPLAIN_VI } from "@/lib/explain-vi";
 import { callTask } from "@/lib/ai-tasks";
 import { badJson, readJson } from "@/lib/read-json";
 
@@ -20,7 +21,7 @@ Student answered: ${userAnswer}
 Correct answer: ${correctAnswer}
 Base explanation: ${explanation ?? ""}
 
-Give a clear, concise explanation (2-4 sentences) of why the correct answer is right and why the student's answer is wrong (if different). Focus on the grammar rule or reading/listening strategy.
+Give a clear, concise explanation (2-4 sentences) of why the correct answer is right and why the student's answer is wrong (if different). Focus on the grammar rule or reading/listening strategy. Write it ${EXPLAIN_VI}.
 
 Return ONLY JSON: {"explanation": "your explanation here"}`;
 
@@ -29,6 +30,6 @@ Return ONLY JSON: {"explanation": "your explanation here"}`;
     const result = JSON.parse(text.replace(/```(?:json)?/gi, "").trim());
     return NextResponse.json(result, { headers: { "X-Provider-Used": providerId } });
   } catch {
-    return NextResponse.json({ explanation: explanation ?? "See correct answer above." }, { headers: { "X-Provider-Used": providerId } });
+    return NextResponse.json({ explanation: explanation ?? "Xem đáp án đúng ở trên." }, { headers: { "X-Provider-Used": providerId } });
   }
 }
