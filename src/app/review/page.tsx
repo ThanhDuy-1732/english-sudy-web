@@ -191,7 +191,7 @@ export default function ReviewPage() {
         </div>
         {sentences.length > 0 && (
           <section className={words.length > 0 ? "mt-10" : ""}>
-            <h2 className="mb-4 text-lg font-semibold text-ink">Câu ngữ pháp ({sentences.length})</h2>
+            <h2 className="mb-4 text-lg font-semibold text-ink">Câu cần ôn ({sentences.length})</h2>
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {sentences.map((card) => (
                 <SentenceReviewCard key={card.id} card={card} onReviewed={handleReviewed} />

@@ -1,10 +1,11 @@
 import { recordDeletion } from "./deletions";
 import { asArray } from "./safe-json";
+import type { LearnLang } from "./languages";
 import { fsrs, type FsrsState, type Quality } from "./srs";
 
 /**
- * Example sentences from grammar lessons kept for spaced repetition ("+ Ôn tập").
- * Front: the sentence. Back: the rule it shows. Scheduled with the same FSRS as words.
+ * Sentences kept for spaced repetition: grammar examples ("+ Ôn tập"; back = the rule it shows) and
+ * corrections from roleplay ("Lưu để ôn"; front = the wrong sentence, back = `ruleName`, the fixed one). Scheduled with the same FSRS as words.
  * Stored as a list of records with `id` and `updatedAt`, so backup/sync merge them item by item.
  */
 export interface SentenceCard {
@@ -16,6 +17,7 @@ export interface SentenceCard {
   ruleName: string;
   formula: string;
   explanation: string;
+  lang?: LearnLang;            // missing = English
   createdAt: string;
   updatedAt: string;
   nextReviewAt: string;
@@ -24,7 +26,19 @@ export interface SentenceCard {
   lastReviewedAt?: string;
 }
 
-export type SentenceSource = Pick<SentenceCard, "sentence" | "topicId" | "topicName" | "ruleId" | "ruleName" | "formula" | "explanation">;
+export type SentenceSource = Pick<SentenceCard, "sentence" | "topicId" | "topicName" | "ruleId" | "ruleName" | "formula" | "explanation" | "lang">;
+
+const CORRECTION = "correction";
+
+/** Card for a sentence the learner got wrong and its fix. */
+export function correctionSource(topicName: string, c: { original: string; fixed: string; note: string }, lang: LearnLang = "en"): SentenceSource {
+  return {
+    sentence: c.original, topicId: "roleplay", topicName, ruleId: CORRECTION, ruleName: c.fixed, formula: "", explanation: c.note,
+    ...(lang === "en" ? {} : { lang }),
+  };
+}
+
+export const isCorrection = (card: Pick<SentenceCard, "ruleId">) => card.ruleId === CORRECTION;
 
 const KEY = "sentenceCards";
 const DAY_MS = 86_400_000;

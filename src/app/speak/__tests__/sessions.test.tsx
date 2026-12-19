@@ -48,7 +48,7 @@ test("IELTS speaking finishes after feedback and cancels on early exit", async (
   expect(getSessions()).toHaveLength(1);
 });
 
-test("roleplay shows an error turn instead of an empty bubble when the API fails", async () => {
+test("roleplay shows an error instead of an empty bubble when the API fails", async () => {
   const fetcher = jest.fn().mockResolvedValue({ ok: false, status: 502, json: async () => ({ error: "boom" }) });
   const previous = global.fetch;
   global.fetch = fetcher;
@@ -56,7 +56,7 @@ test("roleplay shows an error turn instead of an empty bubble when the API fails
     render(<RoleplayPage />);
     fireEvent.change(screen.getByPlaceholderText(/Nhập tin nhắn/), { target: { value: "Hello" } });
     fireEvent.keyDown(screen.getByPlaceholderText(/Nhập tin nhắn/), { key: "Enter" });
-    expect(await screen.findByText("(Lỗi kết nối, thử lại.)")).toBeInTheDocument();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Lỗi kết nối");
   } finally {
     global.fetch = previous;
   }

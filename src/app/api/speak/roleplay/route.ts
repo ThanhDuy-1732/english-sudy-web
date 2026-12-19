@@ -58,7 +58,7 @@ User's latest message: "${userText}"
 Instructions:
 1. Reply in-character as ${scenario.aiRole}, in natural, simple ${target.name}. Keep the conversation moving toward the goal.
 2. "reading": your reply's reading in ${target.reading}.
-3. If the user's message has a significant grammar or vocabulary error, put it in "correction" with the fixed ${target.name} sentence and a short note in Vietnamese. Null if no error.
+3. If the user's message has a significant grammar or vocabulary error, put it in "correction" with the user's whole sentence, the fixed whole ${target.name} sentence and a short note in Vietnamese. Null if no error.
 4. "goalAchieved": true only if the goal "${scenario.goal}" has been clearly completed in the conversation.
 5. "suggestedReplies": 2-3 natural next things the user could say, in ${target.name}, as the user role.
 
@@ -82,7 +82,7 @@ User's latest message: "${userText}"
 
 Instructions:
 1. Reply in-character as ${scenario.aiRole}. Keep the conversation natural and help move toward the goal.
-2. If the user made a grammar/vocabulary error, note it in "correction" — ONLY if it's significant. Null if no error.
+2. If the user made a grammar/vocabulary error, note it in "correction" — ONLY if it's significant. Give whole sentences, not fragments. Null if no error.
 3. "goalAchieved": true only if the goal "${scenario.goal}" has been clearly completed in the conversation.
 4. "suggestedReplies": 2-3 natural next things the user could say (in English, as the user role).
 
