@@ -1,10 +1,12 @@
 import type { Metadata, Viewport } from "next";
+import { GoogleAnalytics } from "@next/third-parties/google";
 import { Baloo_2, Fraunces, Lexend } from "next/font/google";
 import ServiceWorkerRegistration from "@/components/ServiceWorkerRegistration";
 import { ProviderContextProvider } from "@/contexts/ProviderContext";
 import { WordJobProvider } from "@/contexts/WordJobContext";
 import { TimerContextProvider } from "@/contexts/TimerContext";
 import { FirebaseInitializer } from "@/components/FirebaseInitializer";
+import AnalyticsGate from "@/components/AnalyticsGate";
 import AppNavigation from "@/components/AppNavigation";
 import BackupReminder from "@/components/BackupReminder";
 import AutoSync from "@/components/AutoSync";
@@ -21,6 +23,8 @@ const ui = Lexend({ subsets: ["latin", "vietnamese"], weight: ["300", "400", "50
 const display = Baloo_2({ subsets: ["latin", "vietnamese"], weight: ["600", "700", "800"], variable: "--font-display" });
 // English being studied (words on postcards, example sentences): Fraunces.
 const en = Fraunces({ subsets: ["latin", "vietnamese"], variable: "--font-en" });
+
+const gaId = process.env.NODE_ENV === "production" ? process.env.NEXT_PUBLIC_GA_ID : undefined;
 
 export const metadata: Metadata = {
   title: { default: "ThankZ English", template: "%s · ThankZ English" },
@@ -64,6 +68,7 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       <body className={`${ui.variable} ${display.variable} ${en.variable} min-h-svh min-w-0 bg-paper font-sans text-ink`}>
+        {gaId && <AnalyticsGate gaId={gaId}><GoogleAnalytics gaId={gaId} /></AnalyticsGate>}
         <ProviderContextProvider>
           <WordJobProvider>
             <TimerContextProvider>

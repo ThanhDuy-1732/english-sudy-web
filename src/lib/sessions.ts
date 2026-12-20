@@ -1,3 +1,4 @@
+import { track as trackAnalytics } from "./analytics";
 import { track } from "./track";
 
 export type LearningActivityType =
@@ -72,6 +73,26 @@ export function finishSession(
   if (totals?.correctItems !== undefined) session.correctItems = totals.correctItems;
   save(sessions);
   track("done", session.type);
+  trackFinished(session);
+}
+
+/** Every exam, speaking and writing flow ends in finishSession, so their analytics events are sent here. */
+function trackFinished({ type, durationSeconds, totalItems, correctItems, metadata }: LearningSession): void {
+  const meta = (key: string) => (typeof metadata?.[key] === "string" ? (metadata[key] as string) : undefined);
+  trackAnalytics("study_session_complete", {
+    activity: type, duration_seconds: durationSeconds, total_items: totalItems, correct_items: correctItems,
+  });
+  // No totals = time ran out and the learner left before a result existed.
+  if (type === "exam" && totalItems) {
+    trackAnalytics("exam_submit", {
+      exam: meta("part") ?? meta("mode"),
+      score: Math.round(((correctItems ?? 0) / totalItems) * 100),
+      total_items: totalItems,
+      correct_items: correctItems,
+    });
+  }
+  if (type === "speaking") trackAnalytics("speaking_attempt", { mode: meta("mode") });
+  if (type === "writing") trackAnalytics("writing_submit", { task_id: meta("taskId") });
 }
 
 const MERGE_MS = 30 * 60 * 1000;

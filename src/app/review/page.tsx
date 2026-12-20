@@ -5,6 +5,7 @@ import RetentionNotice from "@/components/RetentionNotice";
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { getWordsForReview, type LearnedWord } from "@/lib/storage";
+import { track } from "@/lib/analytics";
 import { startSession, finishSession, cancelSession } from "@/lib/sessions";
 import Flashcard from "@/components/Flashcard";
 import SentenceReviewCard from "@/components/SentenceReviewCard";
@@ -32,6 +33,7 @@ export default function ReviewPage() {
   const sessionIdRef = useRef<string | null>(null);
   const startTimeRef = useRef(0);
   const countsRef = useRef({ again: 0, hard: 0, good: 0, easy: 0, total: 0 });
+  const gradedWordsRef = useRef(0);
   const [shortcutsOn, setShortcutsOn] = useState(false);
   useEffect(() => setShortcutsOn(getProfile().shortcutsEnabled), []);
 
@@ -51,12 +53,24 @@ export default function ReviewPage() {
       countsRef.current = { again: 0, hard: 0, good: 0, easy: 0, total: due.length + dueSentences.length };
     }
     return () => {
+      sendVocabReview();
       if (sessionIdRef.current) {
         cancelSession(sessionIdRef.current);
         sessionIdRef.current = null;
       }
     };
   }, []);
+
+  // Also sent when leaving half-way: those words were reviewed even though the session is dropped.
+  function sendVocabReview() {
+    if (gradedWordsRef.current > 0) track("vocab_review", { word_count: gradedWordsRef.current });
+    gradedWordsRef.current = 0;
+  }
+
+  function handleWordReviewed(quality: 0 | 3 | 4 | 5) {
+    gradedWordsRef.current++;
+    handleReviewed(quality);
+  }
 
   function handleReviewed(quality: 0 | 3 | 4 | 5) {
     if (quality === 0) countsRef.current.again++;
@@ -69,6 +83,7 @@ export default function ReviewPage() {
     setWords(remaining);
     setSentences(remainingSentences);
     if (remaining.length + remainingSentences.length === 0 && sessionIdRef.current) {
+      sendVocabReview();
       const counts = countsRef.current;
       // Chips can change the queue mid-session, so the total is what was actually graded.
       counts.total = counts.again + counts.hard + counts.good + counts.easy;
@@ -185,7 +200,7 @@ export default function ReviewPage() {
               }}
               isReviewMode={true}
               learned={w}
-              onReviewed={handleReviewed}
+              onReviewed={handleWordReviewed}
             />
           ))}
         </div>

@@ -7,6 +7,7 @@ import { speakCode } from "@/lib/speech-voice";
 import { useVoiceSettings } from "@/lib/useVoiceSettings";
 import { useApiFetch } from "@/lib/useApiFetch";
 import { MicButton } from "@/components/MicButton";
+import { track } from "@/lib/analytics";
 import { checkPronunciation, type CheckedPart } from "@/lib/pronounce-check";
 
 type Phonetic = { uk?: string; us?: string; reading?: string };
@@ -135,7 +136,10 @@ export default function PronouncePage() {
           disabled={!text}
           label="Đọc thử"
           className="btn btn-secondary"
-          onText={(heard) => setAttempt({ key: phonKey, heard, ...checkPronunciation(text, heard, lang) })}
+          onText={(heard) => {
+            setAttempt({ key: phonKey, heard, ...checkPronunciation(text, heard, lang) });
+            track("speaking_attempt", { mode: "pronounce" });
+          }}
           onError={(error) => setAttempt({ key: phonKey, error })}
         />
         <span className="text-sm text-muted">Bấm 🎙, đọc từ rồi bấm dừng để máy nghe thử.</span>

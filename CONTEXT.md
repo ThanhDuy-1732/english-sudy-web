@@ -108,7 +108,7 @@ Mọi route gọi AI đều đi qua `callTask` (task router, có metrics) — k�
 
 **SEO:** `src/app/robots.ts`, `sitemap.ts` (origin từ `src/lib/site-url.ts`); title từng trang nằm ở `layout.tsx` của mỗi thư mục route, theo template `%s · ThankZ English`. Cặp dịch mặc định: nguồn `auto` → `en`.
 
-**Security headers** (`next.config.mjs`, mọi đường dẫn): CSP (`default-src 'self'`; script thêm `'unsafe-inline'` cho theme script/Next bootstrap, `'unsafe-eval'` chỉ ở dev, googletagmanager; connect tới `*.googleapis.com`, `*.google-analytics.com`, `*.analytics.google.com` cho Firebase Analytics; `media-src blob:` cho ghi âm; `frame-ancestors 'none'`), `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options: DENY`, `Permissions-Policy` (chỉ `microphone=(self)`), HSTS. Thêm domain mới phía client thì phải thêm vào CSP.
+**Security headers** (`next.config.mjs`, mọi đường dẫn): CSP (`default-src 'self'`; script thêm `'unsafe-inline'` cho theme script/Next bootstrap, `'unsafe-eval'` chỉ ở dev, googletagmanager; connect tới `*.googleapis.com`, `*.google-analytics.com`, `*.analytics.google.com` cho Google/Firebase Analytics; `media-src blob:` cho ghi âm; `frame-ancestors 'none'`), `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options: DENY`, `Permissions-Policy` (chỉ `microphone=(self)`), HSTS. Thêm domain mới phía client thì phải thêm vào CSP.
 `GRADING_PROVIDER` env var pins a specific provider for band scoring (stability). `GROQ_API_KEY` + `GROQ_WHISPER_MODEL` env vars for STT.
 
 ---
@@ -383,6 +383,7 @@ Key `examTagAccuracies` — `{tag, correct, total}[]`. `recordTagResult`, `getTa
 - `ai-prompts.ts` — `PROMPTS: Partial<Record<AITaskName, PromptDefinition>>`, `getPrompt(task)`; chưa phủ hết task.
 - `grade-stream.ts` (server) / `read-grade-stream.ts` (client) — `gradeStream` gọi `streamTask`, quét JSON đang đến bằng `createFieldScanner` để gửi từng field top-level ngay khi xong, rồi validate cả object (repair 1 lần) và gửi `done`; fallback provider chỉ chạy tới chunk đầu tiên (`streamWithFallback` trong `providers/index.ts`, `streamContent` trong `OpenAICompatProvider`; provider không stream trả cả khối 1 chunk). Chấm bài dùng `effort: "low"` mặc định (`GRADING_EFFORT=none` nhanh hơn, giá trị khác = tắt); chỉ provider `opencode` mặc định (không đặt `OPENCODE_MODEL`) nhận `reasoning_effort`. Test mock: `lib/test-support/grade-stream-mock.ts`.
 - `ai-metrics.ts` — `recordMetric` (`attempts`, `outChars`, `repair`), `getMetrics`, `getAggregatedMetrics` (p50/p95, theo provider), `clearMetrics`; **in-memory theo server instance**, mất khi cold start — log `ai_call` là nguồn bền. Đọc qua `GET /api/admin/metrics`.
+- `analytics.ts` — `track(event, params)` gửi event GA4 qua `sendGAEvent`; no-op nếu không phải production hoặc thiếu `NEXT_PUBLIC_GA_ID`; chỉ gửi số và id, không gửi nội dung người học. (Khác `track.ts`, gửi về `/api/track`.) `finishSession` gửi `study_session_complete` (`activity`, `duration_seconds`, `total_items`, `correct_items`), `exam_submit` (`exam`, `score` %, chỉ khi có kết quả), `speaking_attempt` (`mode`), `writing_submit` (`task_id`); `/review` gửi `vocab_review` (`word_count`, kể cả khi rời giữa chừng); `/pronounce` gửi `speaking_attempt` (`mode: pronounce`)
 - `db-events.ts` — **server-only**, Neon Postgres (`DATABASE_URL`, driver `@neondatabase/serverless` import lười). Bảng `events`, `unlock_attempts` và `sync_copies` (`db/schema.sql`; `db()` được export cho `unlock-limit.ts`). `events`: `kind` ai/page/done, `name`, `device`, `ms`, `ok`, `provider`, `fallback`, `repair`). `logEvent` (no-op nếu thiếu `DATABASE_URL`, không throw), `logEventAfter` (ghi sau response qua Next `after()`; `callTask` gọi mỗi lần), `getStats(days)`. Client gửi `page` (component `UsageTracker` trong layout, bỏ qua `/admin`) và `done` (`finishSession` → `track("done", type)`) qua `src/lib/track.ts` → `/api/track`. Chưa có job xoá dữ liệu cũ.
 - `ai-json.ts` — `stripFences`, `parseAiJson(schema, …)` (Zod validate; dùng cho exam item).
 
@@ -559,7 +560,8 @@ Không cần server. `studyNudge(reminderTime, now?)` trả `{ dueWords, dueSent
 | `StudyReminder` | Banner nhắc học khi đã qua giờ nhắc mà hôm nay chưa hoàn thành phiên học nào; "Để mai" ẩn tới mai |
 | `StreakCalendar` | 26-week calendar heatmap |
 | `VoiceSettingsTab` | Voice picker + sliders |
-| `FirebaseInitializer` | Initializes Firebase analytics in the browser when config is available |
+| `FirebaseInitializer` | Initializes Firebase analytics in the browser when config is available; skipped when `NEXT_PUBLIC_GA_ID` is set (both are GA4, visits would count twice) |
+| `AnalyticsGate` | Bọc `<GoogleAnalytics>` trong layout (chỉ production + có `NEXT_PUBLIC_GA_ID`); không render ở `/admin` và đặt cờ `ga-disable-<id>` để gtag đã tải cũng không gửi ở `/admin` |
 | `ProviderBadge` | Shows current AI provider name |
 | `HeaderTimer` | Sidebar/top-bar timer: shows today's study time or countdown; click to pause/resume; ＋ button opens SetCountdownModal; TimeUpModal shown when countdown ends |
 | `charts/StudyTimeChart` | Bar chart — study minutes per day for last 30 days |
