@@ -1,6 +1,7 @@
 import { sendGAEvent } from "@next/third-parties/google";
 
 type AnalyticsEvent =
+  | "page_view"
   | "study_session_complete"
   | "vocab_review"
   | "exam_submit"

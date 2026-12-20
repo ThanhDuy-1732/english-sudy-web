@@ -561,7 +561,7 @@ Không cần server. `studyNudge(reminderTime, now?)` trả `{ dueWords, dueSent
 | `StreakCalendar` | 26-week calendar heatmap |
 | `VoiceSettingsTab` | Voice picker + sliders |
 | `FirebaseInitializer` | Initializes Firebase analytics in the browser when config is available; skipped when `NEXT_PUBLIC_GA_ID` is set (both are GA4, visits would count twice) |
-| `AnalyticsGate` | Bọc `<GoogleAnalytics>` trong layout (chỉ production + có `NEXT_PUBLIC_GA_ID`); không render ở `/admin` và đặt cờ `ga-disable-<id>` để gtag đã tải cũng không gửi ở `/admin` |
+| `AnalyticsGate` | Bọc `<GoogleAnalytics>` trong layout (chỉ production + có `NEXT_PUBLIC_GA_ID`); không render ở `/admin` và đặt cờ `ga-disable-<id>` để gtag đã tải cũng không gửi ở `/admin`; gửi `page_view` mỗi lần chuyển trang trong app (trang đầu do GA tự gửi, `page_location` bỏ query string). Phải tắt "Page changes based on browser history events" trong Enhanced Measurement, nếu không có thể đếm đôi |
 | `ProviderBadge` | Shows current AI provider name |
 | `HeaderTimer` | Sidebar/top-bar timer: shows today's study time or countdown; click to pause/resume; ＋ button opens SetCountdownModal; TimeUpModal shown when countdown ends |
 | `charts/StudyTimeChart` | Bar chart — study minutes per day for last 30 days |
