@@ -1,7 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import type { Stats } from "@/lib/db-events";
+import type { Stats, Usage } from "@/lib/db-events";
+import UsagePanel from "./UsagePanel";
+import { Bar, Card, Empty } from "./ui";
 
 const SECRET_KEY = "adminSecret";
 const RANGES = [1, 7, 30];
@@ -15,30 +17,12 @@ function ms(v: number | null) {
   return v >= 1000 ? `${(v / 1000).toFixed(1)} s` : `${v} ms`;
 }
 
-function Bar({ value, max, warn }: { value: number; max: number; warn?: boolean }) {
-  return (
-    <div className="h-1.5 w-full rounded-full bg-rule/60">
-      <div className={`h-full rounded-full ${warn ? "bg-warn" : "bg-ink/70"}`} style={{ width: `${max ? Math.max(2, (value / max) * 100) : 0}%` }} />
-    </div>
-  );
-}
-
-function Card({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <section className="rounded-3xl border border-rule bg-card p-4 sm:p-5">
-      <h2 className="mb-3 font-display text-lg font-bold text-ink">{title}</h2>
-      {children}
-    </section>
-  );
-}
-
-const Empty = () => <p className="text-sm text-muted">Chưa có dữ liệu.</p>;
-
 export default function AdminPage() {
   const [secret, setSecret] = useState("");
   const [input, setInput] = useState("");
   const [days, setDays] = useState(7);
   const [stats, setStats] = useState<Stats | null>(null);
+  const [usage, setUsage] = useState<Usage | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -51,7 +35,8 @@ export default function AdminPage() {
     setLoading(true);
     setError("");
     try {
-      const res = await fetch(`/api/admin/stats?days=${days}`, { headers: { "x-admin-secret": secret }, cache: "no-store" });
+      const init: RequestInit = { headers: { "x-admin-secret": secret }, cache: "no-store" };
+      const [res, usageRes] = await Promise.all([fetch(`/api/admin/stats?days=${days}`, init), fetch(`/api/admin/usage?days=${days}`, init)]);
       if (res.status === 401) {
         try { sessionStorage.removeItem(SECRET_KEY); } catch { /* ignore */ }
         setSecret("");
@@ -63,6 +48,8 @@ export default function AdminPage() {
         return;
       }
       setStats(await res.json());
+      if (usageRes.ok) setUsage(await usageRes.json());
+      else setError(`Không tải được thống kê sử dụng AI (lỗi ${usageRes.status}): ${(await usageRes.text()).slice(0, 200)}`);
     } catch {
       setError("Không kết nối được server.");
     } finally {
@@ -135,6 +122,22 @@ export default function AdminPage() {
               </div>
             ))}
           </div>
+          {stats.db && (
+            <p className="text-sm text-muted">
+              {(["logs", "userdata"] as const).map((role) => {
+                const r = stats.db![role];
+                return (
+                  <span key={role} className="mr-4">
+                    {role === "logs" ? "Nhật ký" : "Dữ liệu người dùng"}: DB {r.db?.toUpperCase() ?? "—"}
+                    {r.covering && <span className="text-warn"> (đang gánh thay DB {r.configured.toUpperCase()})</span>}
+                  </span>
+                );
+              })}
+              <span>Chuyển DB cho dữ liệu người dùng: {stats.db.failoverUserdata ? "bật" : "tắt"}</span>
+            </p>
+          )}
+
+          {usage && <UsagePanel usage={usage} days={days} secret={secret} />}
 
           <Card title="Thời gian phản hồi AI theo tính năng">
             {stats.tasks.length === 0 ? <Empty /> : (

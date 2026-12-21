@@ -3,7 +3,7 @@ import { db } from "@/lib/db-events";
 import { badJson, readJson } from "@/lib/read-json";
 import { clientKey, countAttempt } from "@/lib/unlock-limit";
 
-const MAX_TABLE_BYTES = 200 * 1024 * 1024; // Neon's free plan holds 0.5 GB, shared with `events`
+const MAX_TABLE_BYTES = 200 * 1024 * 1024; // Neon's free plan holds 1 GB per project; sync_copies lives in the "userdata" database (see db.ts)
 const KEEP_DAYS = 7;
 
 const isVersion = (value: unknown): value is number => Number.isInteger(value) && (value as number) >= 0 && (value as number) < 2 ** 31 - 1;
@@ -23,7 +23,7 @@ export async function POST(req: NextRequest) {
   if (saving && (!isVersion(base) || typeof data !== "string" || !/^[A-Za-z0-9+/]+={0,2}$/.test(data))) return fail("Dữ liệu đồng bộ không hợp lệ.", 400);
 
   try {
-    const sql = await db();
+    const sql = await db("userdata");
     if (!sql) return fail("Máy chủ chưa bật đồng bộ.", 503);
 
     if (!saving) {

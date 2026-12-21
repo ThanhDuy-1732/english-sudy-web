@@ -13,7 +13,8 @@
     "test": "jest",
     "test:watch": "jest --watch",
     "e2e": "node --test --test-concurrency=1 --test-skip-pattern=\"service worker:\" \"e2e/*.e2e.js\"",
-    "e2e:pwa": "E2E_BASE=http://localhost:3100 node --test e2e/pwa.e2e.js"
+    "e2e:pwa": "E2E_BASE=http://localhost:3100 node --test e2e/pwa.e2e.js",
+    "db:schema": "node scripts/db-schema.mjs"
   },
   "dependencies": {
     "@google/generative-ai": "^0.21.0",

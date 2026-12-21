@@ -301,6 +301,13 @@ export default function SettingsPage() {
             <StorageUsage />
 
             <section className="p-5 sm:p-6">
+              <h2 className="section-title">Thống kê sử dụng</h2>
+              <p className="mt-1 text-sm text-muted">
+                Để cải thiện website, chủ trang xem được tính năng AI nào được dùng, nội dung ngắn đã nhập (từ tra, câu dịch dưới 200 ký tự, chủ đề) và thời gian mở trang, theo mã thiết bị ẩn danh. Bài viết, bài nói, hội thoại và ảnh không được lưu trong thống kê này. Nội dung đã nhập được xoá sau 90 ngày.
+              </p>
+            </section>
+
+            <section className="p-5 sm:p-6">
               <h2 className="section-title">Xoá toàn bộ dữ liệu</h2>
               <p className="mt-1 text-sm text-muted">Chỉ xoá dữ liệu của app trên trình duyệt này. Nên xuất file sao lưu trước.</p>
               <button

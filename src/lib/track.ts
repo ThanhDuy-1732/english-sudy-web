@@ -15,12 +15,14 @@ function deviceId(): string | null {
   }
 }
 
-export function track(kind: "page" | "done", name: string): void {
+interface TrackExtra { ms?: number; ok?: boolean; input?: string; output?: string }
+
+export function track(kind: "page" | "done" | "use" | "time", name: string, extra?: TrackExtra): void {
   if (typeof window === "undefined" || process.env.NODE_ENV === "test") return;
   const device = deviceId();
   if (!device) return;
   try {
-    const body = JSON.stringify({ kind, name: name.slice(0, 120), device });
+    const body = JSON.stringify({ kind, name: name.slice(0, 120), device, ...extra });
     if (!navigator.sendBeacon?.("/api/track", new Blob([body], { type: "application/json" }))) {
       void fetch("/api/track", { method: "POST", body, keepalive: true }).catch(() => {});
     }
