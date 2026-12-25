@@ -24,13 +24,20 @@ import { MicButton } from "@/components/MicButton";
 import { PhotoTranslate } from "@/components/PhotoTranslate";
 import { useProvider } from "@/contexts/ProviderContext";
 import { useApiFetch } from "@/lib/useApiFetch";
-import { SUGGEST_LIMIT, applySuggestion, fetchEnglish, loadViList, suggestFromList, type Suggestion } from "@/lib/word-suggest";
+import { SUGGEST_LIMIT, applySuggestion, fetchEnglish, fold, loadViList, suggestFromList, type Suggestion } from "@/lib/word-suggest";
+
+// Pause in typing before the text is translated on its own. Every translation is an AI call with a per-minute quota
+// (ours and the provider's), so not on each key.
+const AUTO_TRANSLATE_MS = 800;
+
+const requestKey = (text: string, pair: TranslatePair) => `${pair.from}|${pair.to}|${text.trim()}`;
 
 export default function TranslatePage() {
   // localStorage is read in effects only: server HTML renders the defaults, hydration then applies the stored pair.
   const [pair, setPair] = useState<TranslatePair>({ from: "auto", to: "en" });
   const [text, setText] = useState("");
-  const [loading, setLoading] = useState(false);
+  // "auto" (while typing) stays quiet: no cancel button, nothing disabled, no layout jump.
+  const [loading, setLoading] = useState<false | "auto" | "manual">(false);
   const [error, setError] = useState<string | null>(null);
   const [detected, setDetected] = useState<TranslateLang | null>(null);
   const [vietnamese, setVietnamese] = useState("");
@@ -45,6 +52,10 @@ export default function TranslatePage() {
   const textRef = useRef<HTMLTextAreaElement>(null);
   const { fetchWithProvider } = useApiFetch();
   const abortRef = useRef<AbortController | null>(null);
+  // The last text + pair sent (or restored), so typing does not send the same thing twice.
+  const requested = useRef("");
+  // History entry written while typing: it is replaced as the sentence grows, instead of keeping every half sentence.
+  const draft = useRef<{ id: string; text: string; to: TranslateLang } | null>(null);
   const resultsRef = useRef<HTMLElement>(null);
   // Set by a new translation only, so "Gần đây" and "more tones" do not jump the page.
   const scrollPending = useRef(false);
@@ -69,6 +80,16 @@ export default function TranslatePage() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once on mount
   }, []);
+
+  // Translate while typing, and again when the languages change.
+  useEffect(() => {
+    if (!text.trim() || text.length > MAX_TRANSLATE_CHARS) return;
+    const timer = setTimeout(() => {
+      if (requested.current !== requestKey(text, pair)) void translateText(text, pair, true);
+    }, AUTO_TRANSLATE_MS);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- translateText is new on every render
+  }, [text, pair]);
 
   // English source → Datamuse (the Vietnamese list when offline); Vietnamese or accented text → the Vietnamese list;
   // "Tự nhận" with plain letters could be either, so both are mixed. zh/ja/ko have no list.
@@ -101,6 +122,16 @@ export default function TranslatePage() {
     };
   }, [text, pair.from]);
 
+  function changeText(value: string) {
+    setText(value);
+    if (value.trim()) return;
+    abortRef.current?.abort();
+    requested.current = "";
+    draft.current = null;
+    setResults([]);
+    setError(null);
+  }
+
   function pickSuggestion(suggestion: Suggestion) {
     setText(applySuggestion(text, suggestion));
     textRef.current?.focus();
@@ -110,6 +141,10 @@ export default function TranslatePage() {
 
   function swap() {
     if (pair.from === "auto") return;
+    // The box now holds the other language, so continue from the translation when it is the one on screen.
+    if (results.length > 0 && requestKey(text, pair) === requestKey(resultText, resultPair)) {
+      setText((results.find((result) => result.tone === "polite") ?? results[0]).text);
+    }
     setPair({ from: pair.to, to: pair.from });
   }
 
@@ -133,15 +168,19 @@ export default function TranslatePage() {
     }
   }
 
-  function showTranslation(value: string, used: TranslatePair, data: { detected: TranslateLang; vietnamese: string; results: TranslationResult[] }) {
+  function showTranslation(value: string, used: TranslatePair, data: { detected: TranslateLang; vietnamese: string; results: TranslationResult[] }, auto = false) {
     setDetected(data.detected);
     setVietnamese(data.vietnamese);
     setResults(data.results);
     setResultPair(used);
     setResultText(value);
     setTranslatePair(used);
+    // Without diacritics: "xin cha" growing into "xin chào" is the same sentence.
+    const grown = draft.current?.to === used.to && fold(value).startsWith(fold(draft.current.text)) ? draft.current : null;
+    const id = grown?.id ?? globalThis.crypto?.randomUUID?.() ?? `tr_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+    draft.current = auto ? { id, text: value.trim(), to: used.to } : null;
     addHistory({
-      id: globalThis.crypto?.randomUUID?.() ?? `tr_${Date.now()}_${Math.random().toString(36).slice(2)}`,
+      id,
       from: used.from,
       to: used.to,
       text: value,
@@ -149,43 +188,50 @@ export default function TranslatePage() {
       at: new Date().toISOString(),
     });
     setHistory(getHistory());
-    logActivity("translation", "translate");
+    if (!grown) logActivity("translation", "translate");
   }
 
   // Only the polite tone first (~2 s); casual and formal take ~2x longer and most phrases never need them.
-  async function translateText(value: string, used: TranslatePair = pair) {
-    if (!value.trim() || loading) return;
+  async function translateText(value: string, used: TranslatePair = pair, auto = false) {
+    if (!value.trim()) return;
     if (value.length > MAX_TRANSLATE_CHARS) {
       setError("Tối đa 1.000 ký tự.");
       return;
     }
-    setLoading(true);
+    // A newer text replaces the one still being translated.
+    abortRef.current?.abort();
+    requested.current = requestKey(value, used);
+    setLoading(auto ? "auto" : "manual");
     setError(null);
     const { signal } = (abortRef.current = new AbortController());
     let fetched = await fetchTranslation(value, used.from, used.to, "polite", signal);
     // "Tự nhận" found the text is already in the target language (English shared into auto → en): translate it
     // into Vietnamese instead, or into English when the text is Vietnamese.
-    if ("error" in fetched && used.from === "auto" && fetched.detected === used.to) {
+    if (!signal.aborted && "error" in fetched && used.from === "auto" && fetched.detected === used.to) {
       used = { from: "auto", to: used.to === "vi" ? "en" : "vi" };
       setPair(used);
+      requested.current = requestKey(value, used);
       fetched = await fetchTranslation(value, used.from, used.to, "polite", signal);
     }
     if (signal.aborted) {
-      // Cancelled by the learner: nothing to report.
+      // Cancelled, or replaced by a newer text: nothing to report.
     } else if ("error" in fetched) setError(fetched.error);
     else {
-      scrollPending.current = true;
-      showTranslation(value, used, fetched.data);
+      scrollPending.current = !auto;
+      showTranslation(value, used, fetched.data, auto);
     }
-    setLoading(false);
+    if (abortRef.current?.signal === signal) setLoading(false);
   }
 
   async function showAllTones() {
     if (moreLoading || !resultText) return;
     setMoreLoading(true);
     setError(null);
+    const current = requested.current;
     const fetched = await fetchTranslation(resultText, resultPair.from, resultPair.to);
-    if ("error" in fetched) setError(fetched.error);
+    if (requested.current !== current) {
+      // The learner typed on meanwhile: a newer translation is shown or on its way.
+    } else if ("error" in fetched) setError(fetched.error);
     else showTranslation(resultText, resultPair, fetched.data);
     setMoreLoading(false);
   }
@@ -196,6 +242,9 @@ export default function TranslatePage() {
   }
 
   function restore(entry: HistoryEntry) {
+    abortRef.current?.abort();
+    requested.current = requestKey(entry.text, entry);
+    draft.current = null;
     setText(entry.text);
     setPair({ from: entry.from, to: entry.to });
     setDetected(entry.translation.detected);
@@ -273,7 +322,7 @@ export default function TranslatePage() {
         ref={textRef}
         aria-label="Nội dung cần dịch"
         value={text}
-        onChange={(event) => setText(event.target.value)}
+        onChange={(event) => changeText(event.target.value)}
         rows={4}
         maxLength={MAX_TRANSLATE_CHARS + 200}
         className="field mb-2 w-full"
@@ -289,19 +338,19 @@ export default function TranslatePage() {
         </div>
       )}
       <div className="mb-4 flex items-center justify-between gap-2">
-        <p className={`text-xs tabular-nums ${overLimit ? "text-margin" : "text-muted"}`}>{text.length}/1.000</p>
-        <MicButton language={pair.from} onText={onSpoken} onError={setError} disabled={loading} />
+        <p className={`text-xs tabular-nums ${overLimit ? "text-margin" : "text-muted"}`}>{text.length}/1.000{loading === "auto" && " · Đang dịch…"}</p>
+        <MicButton language={pair.from} onText={onSpoken} onError={setError} disabled={loading === "manual"} />
       </div>
 
       <button
         type="button"
         onClick={() => void translateText(text)}
-        disabled={!text.trim() || overLimit || loading}
+        disabled={!text.trim() || overLimit || loading === "manual"}
         className="btn btn-primary mb-4 w-full"
       >
-        {loading ? "Đang dịch…" : "Dịch"}
+        {loading === "manual" ? "Đang dịch…" : "Dịch"}
       </button>
-      {loading && <button type="button" onClick={() => abortRef.current?.abort()} className="btn btn-secondary mb-4 w-full">Huỷ</button>}
+      {loading === "manual" && <button type="button" onClick={() => abortRef.current?.abort()} className="btn btn-secondary mb-4 w-full">Huỷ</button>}
       <p role="status" className="sr-only">{!loading && results.length > 0 ? "Đã có bản dịch" : ""}</p>
 
       {canReadPhotos && <PhotoTranslate to={pair.to} />}

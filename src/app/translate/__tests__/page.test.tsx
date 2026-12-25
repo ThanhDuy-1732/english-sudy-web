@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import TranslatePage from "../page";
 
 // The mic is tested on its own; here a click hands the page a transcript (or an error when the transcript is empty).
@@ -306,4 +306,119 @@ test("Anh sang Việt: hai từ gốc khác nhau cùng một nghĩa đều gieo 
   }
   const words = JSON.parse(localStorage.getItem("learnedWords") ?? "[]");
   expect(words.map((w: { word: string }) => w.word)).toEqual(["huge", "enormous"]);
+});
+
+describe("tự dịch khi gõ", () => {
+  // Every request waits until the test answers it, so late answers can be played out of order.
+  let answers: ((text: string) => Promise<void>)[] = [];
+  const translate = jest.fn();
+  const sent = () => translate.mock.calls.map(([body]) => body.text);
+  const wait = (ms: number) => act(async () => void (await jest.advanceTimersByTimeAsync(ms)));
+  const historyTexts = () => JSON.parse(localStorage.getItem("translationHistory") ?? "[]").map((entry: { text: string }) => entry.text);
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    answers = [];
+    localStorage.setItem("translatePair", JSON.stringify({ from: "vi", to: "zh" }));
+    global.fetch = jest.fn((url: string, init?: RequestInit) => {
+      // Word suggestions load their list here too.
+      if (url !== "/api/translate") return Promise.reject(new Error("offline"));
+      translate(JSON.parse(init?.body as string));
+      return new Promise((resolve) =>
+        answers.push((text) =>
+          act(async () =>
+            resolve({ ok: true, status: 200, json: async () => ({ detected: "vi", vietnamese: "", results: [{ tone: "polite", text, note: "" }] }) })
+          )
+        )
+      );
+    }) as unknown as typeof fetch;
+  });
+  afterEach(() => jest.useRealTimers());
+
+  test("ngừng gõ mới dịch một lần, không cuộn trang và không gửi lại câu cũ", async () => {
+    const scroll = jest.fn();
+    Element.prototype.scrollIntoView = scroll;
+    render(<TranslatePage />);
+    type("Xin");
+    await wait(300);
+    type("Xin chào");
+    await wait(799);
+    expect(sent()).toEqual([]);
+    await wait(1);
+    expect(sent()).toEqual(["Xin chào"]);
+    expect(screen.getByRole("button", { name: "Dịch" })).toBeEnabled();
+    await answers[0]("你好");
+    expect(screen.getByText("你好")).toBeInTheDocument();
+    expect(scroll).not.toHaveBeenCalled();
+    type("Xin chào ");
+    await wait(2000);
+    expect(sent()).toHaveLength(1);
+  });
+
+  test("bấm Dịch trước khi hết thời gian chờ thì không gửi hai lần", async () => {
+    render(<TranslatePage />);
+    type("Xin chào");
+    fireEvent.click(screen.getByRole("button", { name: "Dịch" }));
+    await wait(2000);
+    expect(sent()).toHaveLength(1);
+  });
+
+  test("câu trả lời cũ về trễ không đè bản mới; lịch sử chỉ giữ câu đầy đủ", async () => {
+    render(<TranslatePage />);
+    type("Xin chào");
+    await wait(800);
+    await answers[0]("你好");
+    type("Xin chào bạn");
+    await wait(800);
+    type("Xin chào bạn nhé");
+    await wait(800);
+    await answers[2]("你好呀");
+    await answers[1]("你好朋友");
+    expect(screen.getByText("你好呀")).toBeInTheDocument();
+    expect(screen.queryByText("你好朋友")).not.toBeInTheDocument();
+    expect(historyTexts()).toEqual(["Xin chào bạn nhé"]);
+
+    type("Tạm biệt");
+    await wait(800);
+    await answers[3]("再见");
+    expect(historyTexts()).toEqual(["Tạm biệt", "Xin chào bạn nhé"]);
+  });
+
+  test("xoá hết chữ thì xoá kết quả và bỏ lượt đang dịch", async () => {
+    render(<TranslatePage />);
+    type("Xin chào");
+    await wait(800);
+    type("");
+    await answers[0]("你好");
+    await wait(2000);
+    expect(screen.queryByText("你好")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Đang dịch/)).not.toBeInTheDocument();
+    expect(sent()).toHaveLength(1);
+  });
+
+  test("đổi ngôn ngữ đích thì dịch lại; đảo chiều thì dịch tiếp từ bản dịch", async () => {
+    render(<TranslatePage />);
+    type("Xin chào");
+    await wait(800);
+    await answers[0]("你好");
+    fireEvent.click(screen.getByRole("button", { name: "Đảo chiều" }));
+    expect(screen.getByLabelText("Nội dung cần dịch")).toHaveValue("你好");
+    await wait(800);
+    await answers[1]("Xin chào");
+    fireEvent.change(screen.getByLabelText("Ngôn ngữ đích"), { target: { value: "en" } });
+    await wait(800);
+    expect(translate.mock.calls[2][0]).toEqual({ text: "你好", from: "zh", to: "en", tone: "polite" });
+  });
+
+  test("mở lại mục lịch sử không gọi AI", async () => {
+    render(<TranslatePage />);
+    type("Xin chào");
+    await wait(800);
+    await answers[0]("你好");
+    type("");
+    fireEvent.click(screen.getByRole("button", { name: /Xin chào/ }));
+    await wait(2000);
+    expect(screen.getByText("你好")).toBeInTheDocument();
+    expect(sent()).toHaveLength(1);
+  });
 });

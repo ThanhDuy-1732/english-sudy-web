@@ -143,10 +143,10 @@ export function getHistory(): HistoryEntry[] {
   return readStored<HistoryEntry[]>(TRANSLATION_HISTORY_KEY, []).filter(isValidEntry);
 }
 
-/** Newest first, keeps HISTORY_LIMIT entries, and replaces an entry with the same text + target. */
+/** Newest first, keeps HISTORY_LIMIT entries, and replaces an entry with the same id or the same text + target. */
 export function addHistory(entry: HistoryEntry): void {
   if (typeof window === "undefined") return;
-  const list = getHistory().filter((item) => !(item.text === entry.text && item.to === entry.to));
+  const list = getHistory().filter((item) => item.id !== entry.id && !(item.text === entry.text && item.to === entry.to));
   list.unshift({ ...entry });
   try {
     localStorage.setItem(TRANSLATION_HISTORY_KEY, JSON.stringify(list.slice(0, HISTORY_LIMIT)));
