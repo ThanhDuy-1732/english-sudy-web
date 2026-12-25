@@ -1,4 +1,4 @@
-import { computeStreak } from "../streak";
+import { computeStreak, countStudyDays } from "../streak";
 import type { LearningSession } from "../sessions";
 
 function makeSession(dateStr: string): LearningSession {
@@ -68,4 +68,20 @@ test("the streak holds until today is over", () => {
   const sessions = [makeSession("2026-09-20"), makeSession("2026-09-21")];
   expect(computeStreak(sessions, new Date("2026-09-22T08:00:00")).currentStreak).toBe(2);
   expect(computeStreak(sessions, new Date("2026-09-23T08:00:00")).currentStreak).toBe(0);
+});
+
+test("only finished study counts: not an open session, a lookup or a translation", () => {
+  const ref = new Date("2026-09-22T20:00:00");
+  const base = makeSession("2026-09-22");
+  expect(countStudyDays([{ ...base, finishedAt: undefined }], 30, ref)).toBe(0);
+  expect(countStudyDays([{ ...base, type: "translation" }], 30, ref)).toBe(0);
+  expect(countStudyDays([{ ...base, type: "vocabulary", metadata: { source: "lookup" } }], 30, ref)).toBe(0);
+  expect(countStudyDays([{ ...base, type: "vocabulary", metadata: { source: "flashcards" } }], 30, ref)).toBe(1);
+  expect(computeStreak([{ ...base, type: "translation" }], ref).currentStreak).toBe(0);
+});
+
+test("countStudyDays counts each day once, inside the window ending today", () => {
+  const ref = new Date("2026-09-30T20:00:00");
+  const sessions = ["2026-09-30", "2026-09-30", "2026-09-01", "2026-08-31"].map(makeSession);
+  expect(countStudyDays(sessions, 30, ref)).toBe(2);
 });

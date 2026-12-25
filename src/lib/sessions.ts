@@ -13,6 +13,8 @@ export interface LearningSession {
   totalItems?: number;
   correctItems?: number;
   metadata?: Record<string, unknown>;
+  /** Saved by saveProgress and not closed by finishSession yet; finishedAt is then the time of the last item. */
+  inProgress?: true;
 }
 
 const KEY = "learningSessions";
@@ -59,13 +61,31 @@ export function updateSession(
   save(sessions);
 }
 
+/**
+ * Makes an open session count from its first item on, so that closing the tab (no React cleanup runs) loses nothing.
+ * finishSession still closes it, and is what sends the analytics.
+ */
+export function saveProgress(id: string, totals: { totalItems: number; correctItems: number }): void {
+  const sessions = load();
+  const session = sessions.find((entry) => entry.id === id);
+  if (!session || (session.finishedAt && !session.inProgress)) return;
+  const now = new Date();
+  Object.assign(session, totals, {
+    inProgress: true,
+    finishedAt: now.toISOString(),
+    durationSeconds: Math.round((now.getTime() - new Date(session.startedAt).getTime()) / 1000),
+  });
+  save(sessions);
+}
+
 export function finishSession(
   id: string,
   totals?: { totalItems?: number; correctItems?: number }
 ): void {
   const sessions = load();
   const session = sessions.find((entry) => entry.id === id);
-  if (!session || session.finishedAt) return;
+  if (!session || (session.finishedAt && !session.inProgress)) return;
+  delete session.inProgress;
   const now = new Date();
   session.finishedAt = now.toISOString();
   session.durationSeconds = Math.round((now.getTime() - new Date(session.startedAt).getTime()) / 1000);

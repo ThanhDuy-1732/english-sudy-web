@@ -5,11 +5,15 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import GrammarContent from "@/components/GrammarContent";
+import { cancelSession, finishSession, startSession } from "@/lib/sessions";
 import type { GrammarTopic } from "@/lib/grammar-data";
 import {
   DIFFICULTY_LABEL, findLesson, getLessonTheory, getStars, lessonsOf, saveLessonTheory, starText, theoryRequest,
   toLessonTheory, type Difficulty,
 } from "@/lib/grammar-roadmap";
+
+/** Seconds with the theory on screen before opening a lesson counts as studying it. */
+const READ_SECONDS = 60;
 
 /** One roadmap lesson: AI-written theory (generated on first open, then kept on the device) and the three quiz levels. */
 export default function RoadmapLessonPage() {
@@ -52,6 +56,21 @@ export default function RoadmapLessonPage() {
     setStars(getStars()[lesson.id] ?? 0);
     void load();
   }, [lesson, load]);
+
+  useEffect(() => {
+    if (!theory) return;
+    const session = startSession("grammar", { source: "roadmap", lessonId: theory.id });
+    let seconds = 0;
+    const timer = setInterval(() => {
+      if (document.hidden || ++seconds < READ_SECONDS) return;
+      clearInterval(timer);
+      finishSession(session);
+    }, 1000);
+    return () => {
+      clearInterval(timer);
+      if (seconds < READ_SECONDS) cancelSession(session);
+    };
+  }, [theory]);
 
   if (!lesson) {
     return (

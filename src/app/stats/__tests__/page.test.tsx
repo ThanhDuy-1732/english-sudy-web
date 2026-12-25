@@ -27,3 +27,13 @@ test("average mastery follows the language filter", async () => {
   fireEvent.click(screen.getByRole("radio", { name: "中文" }));
   expect(screen.getByText("1/5")).toBeInTheDocument();
 });
+
+test("study days come from study sessions, not from days with saved words", async () => {
+  const at = (ago: number) => new Date(Date.now() - ago * 86_400_000).toISOString();
+  const session = (ago: number, type: string) => ({ id: `${type}${ago}`, type, startedAt: at(ago), finishedAt: at(ago), durationSeconds: 60 });
+  localStorage.setItem("learnedWords", JSON.stringify([{ word: "a", meaning: "", topic: "", example: "", learnedAt: at(3) }]));
+  localStorage.setItem("learningSessions", JSON.stringify([session(0, "review"), session(1, "grammar"), session(2, "translation")]));
+  render(<StatsPage />);
+  const label = await screen.findByText("Ngày học trong 30 ngày");
+  expect(label.nextElementSibling).toHaveTextContent(/^2$/);
+});

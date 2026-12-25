@@ -21,7 +21,7 @@ function seedReviewWords(words: string[]) {
   }))));
 }
 
-test("starts one session and cancels it when leaving mid-review", async () => {
+test("starts one session and cancels it when leaving before any card is graded", async () => {
   seedReviewWords(["one"]);
   const { rerender, unmount } = render(<ReviewPage />);
   await waitFor(() => expect(getSessions()).toHaveLength(1));
@@ -124,4 +124,16 @@ test("due grammar sentences are reviewed alongside words and count in the sessio
   expect(await screen.findByRole("heading", { name: "Ôn tập xong!" })).toBeInTheDocument();
   expect(getSessions()[0]).toMatchObject({ type: "review", totalItems: 1, correctItems: 1 });
   expect(JSON.parse(localStorage.getItem("sentenceCards")!)[0].stability).toBeGreaterThan(0);
+});
+
+test("leaving after grading a card keeps the session, and it is saved before leaving", async () => {
+  seedReviewWords(["one", "two"]);
+  const { unmount } = render(<ReviewPage />);
+  fireEvent.click(await screen.findByRole("button", { name: "Xem nghĩa của one" }));
+  fireEvent.click(screen.getByRole("button", { name: "Được" }));
+  // Already a finished record here: closing the tab never runs the unmount below.
+  expect(getSessions()[0]).toMatchObject({ type: "review", totalItems: 1, correctItems: 1, finishedAt: expect.any(String) });
+  unmount();
+  expect(getSessions()).toHaveLength(1);
+  expect(getSessions()[0]).toMatchObject({ totalItems: 1, correctItems: 1 });
 });

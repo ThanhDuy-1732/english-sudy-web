@@ -1,6 +1,6 @@
 import {
   startSession, updateSession, finishSession, cancelSession,
-  getSessions, getSessionsForDate, getRecentSessions, logActivity,
+  getSessions, getSessionsForDate, getRecentSessions, logActivity, saveProgress,
 } from "../sessions";
 
 beforeEach(() => {
@@ -83,4 +83,15 @@ test("logActivity merges items within 30 minutes, then starts a new session", ()
   logActivity("translation", "translate");
   expect(getSessions()).toHaveLength(2);
   expect(getSessions()[0]).toMatchObject({ totalItems: 1, durationSeconds: 0 });
+});
+
+test("saved progress is already a finished record, and finishing keeps its totals", () => {
+  const id = startSession("review");
+  jest.advanceTimersByTime(30_000);
+  saveProgress(id, { totalItems: 1, correctItems: 1 });
+  expect(getSessions()[0]).toMatchObject({ durationSeconds: 30, totalItems: 1, correctItems: 1, finishedAt: expect.any(String) });
+  jest.advanceTimersByTime(30_000);
+  finishSession(id);
+  expect(getSessions()[0]).toMatchObject({ durationSeconds: 60, totalItems: 1, correctItems: 1 });
+  expect(getSessions()[0]).not.toHaveProperty("inProgress");
 });

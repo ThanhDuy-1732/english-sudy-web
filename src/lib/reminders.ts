@@ -2,7 +2,7 @@
 // that the phone's own calendar app turns into a notification.
 import { localDateKey } from "./date";
 import { getSessions, getSessionsForDate } from "./sessions";
-import { computeStreak } from "./streak";
+import { computeStreak, isStudySession } from "./streak";
 import { getWordsForReview, getLearnedWords } from "./storage";
 import { getDueSentenceCards, getSentenceCards } from "./sentence-cards";
 
@@ -21,7 +21,7 @@ export function studyNudge(reminderTime: string, now = new Date()): StudyNudge |
   if (localStorage.getItem(REMINDER_SNOOZE_KEY) === localDateKey(now)) return null;
   const [h, m] = reminderTime.split(":").map(Number);
   if (Number.isFinite(h) && Number.isFinite(m) && now.getHours() * 60 + now.getMinutes() < h * 60 + m) return null;
-  const studiedToday = getSessionsForDate(localDateKey(now)).some((s) => s.finishedAt);
+  const studiedToday = getSessionsForDate(localDateKey(now)).some(isStudySession);
   if (studiedToday) return null;
   return { dueWords: getWordsForReview().length, dueSentences: getDueSentenceCards(now).length, streak: computeStreak(getSessions(), now).currentStreak };
 }
