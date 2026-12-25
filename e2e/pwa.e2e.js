@@ -1,7 +1,7 @@
 // Production-only: needs `npm run build && npm start` (service worker registers only when NODE_ENV=production).
-// Run with E2E_BASE=http://localhost:3100. Covers offline launch, the update banner and the theme script in a prod build.
+// Run with E2E_BASE=http://localhost:3100. Covers offline launch, automatic updates and the theme script in a prod build.
 const http = require("node:http");
-const { scenario, newPage, goto, bodyText, clickText, sleep, BASE } = require("./harness");
+const { scenario, newPage, bodyText, sleep, BASE } = require("./harness");
 
 const url = new URL(BASE);
 let variant = 0; // bump to make the proxy serve a byte-different sw.js, i.e. a "new deployment"
@@ -22,7 +22,7 @@ function startProxy() {
   return new Promise((ok) => server.listen(0, "127.0.0.1", () => ok(server)));
 }
 
-scenario("service worker: offline launch, update banner and theme script on a production build", async ({ browser, check }) => {
+scenario("service worker: offline launch, automatic update and theme script on a production build", async ({ browser, check }) => {
   const proxy = await startProxy();
   const origin = `http://127.0.0.1:${proxy.address().port}`;
   try {
@@ -50,20 +50,22 @@ scenario("service worker: offline launch, update banner and theme script on a pr
     check("offline: an unvisited route still shows the app or offline page, never a browser error", (await bodyText(page)).length > 50 && !/ERR_INTERNET_DISCONNECTED/.test(await bodyText(page)));
     await page.setOfflineMode(false);
 
-    // New deployment → waiting worker → banner → update reloads onto the new worker.
-    await goto(page, origin + "/review".replace(origin, ""), {}).catch(() => {});
+    // New deployment → the new worker takes over by itself → the page reloads on the next route change, never before.
     await page.goto(origin + "/review", { waitUntil: "networkidle2" });
-    const before = await page.evaluate(() => navigator.serviceWorker.controller?.scriptURL);
+    await page.evaluate(() => {
+      window.__sameDocument = true; // lost only when the document is reloaded
+      navigator.serviceWorker.addEventListener("controllerchange", () => { window.__newWorker = true; });
+    });
     variant = 1;
     await page.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r.update()));
-    await page.waitForFunction(() => /Có phiên bản mới/.test(document.body.innerText), { timeout: 30000 }).catch(() => {});
-    const banner = await bodyText(page);
-    check("update banner appears when a new version is waiting", /Có phiên bản mới/.test(banner));
-    const reloaded = page.waitForNavigation({ waitUntil: "domcontentloaded", timeout: 30000 }).then(() => true).catch(() => false);
-    await clickText(page, "Cập nhật và tải lại");
-    check("'Cập nhật và tải lại' reloads the page", await reloaded);
+    const tookOver = await page.waitForFunction(() => window.__newWorker === true, { timeout: 60000 }).then(() => true).catch(() => false);
+    check("a new version takes over without asking", tookOver);
     await sleep(1500);
-    check("banner is gone after the update", !/Có phiên bản mới/.test(await bodyText(page)));
-    check("the page works on the new worker", (await bodyText(page)).length > 200 && (await page.evaluate(() => !!navigator.serviceWorker.controller)), before);
+    check("the open page is not reloaded mid-lesson", await page.evaluate(() => window.__sameDocument === true && location.pathname === "/review"));
+    check("a link to another page is available", await page.evaluate(() => { const a = document.querySelector('a[href="/grammar"]'); a?.click(); return !!a; }));
+    const reloaded = await page.waitForFunction(() => location.pathname === "/grammar" && !window.__sameDocument, { timeout: 30000 }).then(() => true).catch(() => false);
+    check("the next route change reloads onto the new version", reloaded);
+    await sleep(1500);
+    check("the page works on the new worker", (await bodyText(page)).length > 200 && (await page.evaluate(() => !!navigator.serviceWorker.controller)));
   } finally { proxy.close(); }
 }, { timeout: 240000 });

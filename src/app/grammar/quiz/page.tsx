@@ -97,6 +97,7 @@ function selectItems(mode: QuizMode, count: number): QuizItem[] {
 
 export default function GrammarQuizPage() {
   const [phase, setPhase] = useState<Phase>("setup");
+  // The learner's choice; a running quiz is pool.length long, which can be shorter.
   const [count, setCount] = useState(10);
   const [mode, setMode] = useState<QuizMode>("all");
   const [pool, setPool] = useState<QuizItem[]>([]);
@@ -185,7 +186,6 @@ export default function GrammarQuizPage() {
     setQuestionError(false);
     inflight.current.clear();
     setPool(items);
-    setCount(items.length);
     setQuestions([first]);
     sessionId.current = startSession("grammar");
     setPhase("quiz");
@@ -219,7 +219,7 @@ export default function GrammarQuizPage() {
 
   async function handleNext() {
     const next = current + 1;
-    if (next >= count) {
+    if (next >= pool.length) {
       // handleAnswer already added the last answer to results.
       const correctCount = results.filter((r) => r.correct).length;
       if (sessionId.current) {
@@ -344,7 +344,7 @@ export default function GrammarQuizPage() {
           {roadmap?.kind === "lesson" && `${DIFFICULTY_LABEL[roadmap.difficulty]} · `}
           {roadmap?.kind === "level" ? `Kiểm tra ${roadmap.level} · ${currentQ.subRuleName}` : `${currentQ.topicName} — ${currentQ.subRuleName}`}
         </span>
-        <span>{current + 1}/{count}</span>
+        <span>{current + 1}/{pool.length}</span>
       </div>
       <p className="postcard mb-5 px-6 py-8 font-en text-xl leading-relaxed">{currentQ.question.question}</p>
       {!currentQ.question.options?.length ? (
@@ -380,7 +380,7 @@ export default function GrammarQuizPage() {
       </div>
       {selected !== null && (
         <button onClick={handleNext} className="btn btn-primary mt-6 w-full">
-          {current + 1 >= count ? "Xem kết quả" : "Tiếp theo"}
+          {current + 1 >= pool.length ? "Xem kết quả" : "Tiếp theo"}
         </button>
       )}
     </main>

@@ -27,3 +27,12 @@ test("getVoiceSettings returns defaults when JSON is corrupt", () => {
   localStorage.setItem("voiceSettings", "not-json");
   expect(getVoiceSettings()).toEqual(DEFAULT_VOICE_SETTINGS);
 });
+
+test("getVoiceSettings returns defaults when storage is blocked", () => {
+  const spy = jest.spyOn(Storage.prototype, "getItem").mockImplementation(() => { throw new DOMException("The operation is insecure.", "SecurityError"); });
+  try {
+    expect(getVoiceSettings()).toEqual(DEFAULT_VOICE_SETTINGS);
+  } finally {
+    spy.mockRestore();
+  }
+});

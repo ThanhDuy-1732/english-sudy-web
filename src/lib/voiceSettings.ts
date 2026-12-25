@@ -1,3 +1,5 @@
+import { readString } from "./safe-json";
+
 export interface VoiceSettings {
   voiceURI: string | null;
   rate: number;
@@ -17,7 +19,8 @@ const KEY = "voiceSettings";
 export function getVoiceSettings(): VoiceSettings {
   if (typeof window === "undefined") return { ...DEFAULT_VOICE_SETTINGS };
 
-  const raw = localStorage.getItem(KEY);
+  // Called while rendering (useVoiceSettings): a throw here would take the whole page down.
+  const raw = readString(KEY);
   if (!raw) return { ...DEFAULT_VOICE_SETTINGS };
 
   try {

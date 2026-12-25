@@ -85,7 +85,13 @@ scenario("grammar quiz: result, weak and bookmarked modes", async ({ browser, ch
   check("every answer is recorded", (await page.evaluate(() => JSON.parse(localStorage.getItem("grammarAttempts") || "[]").length)) === 5);
   await goto(page, "/grammar/quiz");
   await clickIn(page, "main", "Đã lưu"); await clickText(page, "Bắt đầu");
-  check("bookmarked mode starts", await waitText(page, "1/10", 15000) || await waitText(page, "1/5", 5000));
+  // The quiz is as long as the number of matching rules, up to the chosen count: one rule is bookmarked.
+  check("bookmarked mode starts", await waitText(page, "1/1", 15000) && /Present Simple/i.test(await bodyText(page)), (await bodyText(page)).slice(0, 200));
+  // Finishing a one-question quiz must not shrink the next one: "Làm lại" keeps the chosen count (10).
+  await page.evaluate(() => [...document.querySelectorAll("main button")][0]?.click()); await sleep(300);
+  await clickText(page, "Xem kết quả"); await sleep(300); await clickText(page, "Làm lại"); await sleep(300);
+  await clickIn(page, "main", "Tất cả"); await clickText(page, "Bắt đầu");
+  check("retry after a short quiz keeps the chosen number of questions", await waitText(page, "1/10", 15000), (await bodyText(page)).match(/\d+\/\d+/)?.[0]);
   const empty = await newPage(browser, { intercept: (req) => aiMocks(req, json) });
   await goto(empty, "/grammar/quiz");
   await clickIn(empty, "main", "Điểm yếu"); await clickText(empty, "Bắt đầu"); await sleep(600);
@@ -93,7 +99,8 @@ scenario("grammar quiz: result, weak and bookmarked modes", async ({ browser, ch
   const weak = await newPage(browser, { seed: { grammarAttempts: [...wrong("tenses", "present-simple", 4), ...wrong("modal-verbs", "would", 3)] }, intercept: (req) => aiMocks(req, json) });
   await goto(weak, "/grammar/quiz");
   await clickIn(weak, "main", "5"); await clickIn(weak, "main", "Điểm yếu"); await clickText(weak, "Bắt đầu");
-  check("weak mode with history starts on a weak topic", await waitText(weak, "1/5", 15000) && /(Tenses|Modal Verbs)/.test(await bodyText(weak)));
+  // Two weak rules.
+  check("weak mode with history starts on a weak topic", await waitText(weak, "1/2", 15000) && /(Tenses|Modal Verbs)/.test(await bodyText(weak)));
 });
 
 scenario("grammar quiz survives failures", async ({ browser, check }) => {
@@ -155,8 +162,8 @@ scenario("translate vi→zh and save a tone", async ({ browser, check }) => {
   check("reading is shown", /nǐ hǎo/.test(await bodyText(page)));
   // Cặp mặc định được ghi nhớ ngay sau lần dịch đầu.
   check(
-    "default pair Việt → Anh",
-    /"from":"vi"/.test((await page.evaluate(() => localStorage.getItem("translatePair"))) || "") &&
+    "default pair Tự nhận → Anh",
+    /"from":"auto"/.test((await page.evaluate(() => localStorage.getItem("translatePair"))) || "") &&
       /"to":"en"/.test((await page.evaluate(() => localStorage.getItem("translatePair"))) || "")
   );
 
@@ -167,8 +174,10 @@ scenario("translate vi→zh and save a tone", async ({ browser, check }) => {
   });
   await sleep(300);
   await clickIn(page, "main", "Dịch");
+  await page.waitForFunction(() => /"to":"zh"/.test(localStorage.getItem("translatePair") || ""), { timeout: 8000 }).catch(() => {});
   check("history is kept on device", /Gần đây/.test(await bodyText(page)) && /Xin chào/.test(await bodyText(page)));
-  check("pair is remembered", /"from":"vi"/.test((await page.evaluate(() => localStorage.getItem("translatePair"))) || ""));
+  const remembered = (await page.evaluate(() => localStorage.getItem("translatePair"))) || "";
+  check("pair is remembered", /"from":"auto"/.test(remembered) && /"to":"zh"/.test(remembered), remembered);
 
   await clickContains(page, "Gieo vào vườn");
   check("tone is saved to the garden", await waitText(page, "Đã gieo", 8000));

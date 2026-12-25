@@ -1,5 +1,6 @@
 "use client";
 
+import { readString } from "@/lib/safe-json";
 import { aiFetch } from "@/lib/ai-fetch";
 import { useEffect, useState, useRef } from "react";
 import Segmented from "@/components/Segmented";
@@ -28,7 +29,7 @@ export default function LookupPage() {
   const [saved, setSaved] = useState<"new" | "exists" | null>(null);
 
   useEffect(() => {
-    const stored = localStorage.getItem(MODE_KEY);
+    const stored = readString(MODE_KEY);
     if (stored && (LOOKUP_MODES as readonly string[]).includes(stored)) setMode(stored as LookupMode);
     setHistory(getLookupHistory());
   }, []);

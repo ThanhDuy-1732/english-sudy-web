@@ -1,5 +1,6 @@
 "use client";
 
+import { readString } from "@/lib/safe-json";
 import Plant from "@/components/Plant";
 import { useEffect, useRef, useState } from "react";
 import { localDateKey } from "@/lib/date";
@@ -117,7 +118,7 @@ export default function HomePage() {
   const progress = cardCount > 0 ? Math.round((flippedCount / cardCount) * 100) : 0;
 
   useEffect(() => {
-    const stored = localStorage.getItem(LEVEL_KEY);
+    const stored = readString(LEVEL_KEY);
     if (isCefrLevel(stored)) setLevel(stored);
     setGrammarLevel(roadmapLevel());
   }, []);

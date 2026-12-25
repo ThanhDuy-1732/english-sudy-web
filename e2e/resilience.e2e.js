@@ -49,7 +49,7 @@ for (const mode of ["502", "network-abort"]) {
 }
 
 // ---- hostile storage ----
-const PAGES = ["/", "/today", "/review", "/exam", "/exam/mock", "/exam/mistakes", "/speak", "/write", "/write/task/task2-opinion", "/write/result/r1", "/grammar", "/grammar/quiz", "/vocab/quiz", "/vocab/context", "/mistakes", "/stats", "/history", "/diary", "/activity", "/library", "/import", "/settings", "/path", "/speak/history", "/write/history", "/speak/shadowing"];
+const PAGES = ["/", "/today", "/review", "/exam", "/exam/mock", "/exam/mistakes", "/speak", "/write", "/write/task/task2-opinion", "/write/result/r1", "/grammar", "/grammar/quiz", "/vocab/quiz", "/vocab/context", "/mistakes", "/stats", "/history", "/diary", "/activity", "/library", "/import", "/settings", "/path", "/speak/history", "/write/history", "/speak/shadowing", "/lookup"];
 const KEYS = ["learnedWords", "examAttempts", "learningSessions", "writingSubmissions", "unifiedMistakes", "grammarAttempts", "dailyPlan", "studyTime", "customTopics", "voiceSettings", "learningProfile", "examBank", "examSettings", "dailyChallenge", "speakingSessions", "grammarBookmarks", "grammarTopics", "skillMasteryCache", "masteryTimeline", "syncKey", "lastSyncedAt", "reportedQuestions", "lastWritingAt", "lastSpeakingAt"];
 const HOSTILE = {
   "wrong-typed or malformed stored values": (page) => page.evaluateOnNewDocument((keys) => { const junk = ["{bad", "[", "null", "123", '"str"', "{}", "[1,2,{]"]; keys.forEach((k, i) => localStorage.setItem(k, junk[i % junk.length])); localStorage.setItem("__seeded", "1"); localStorage.setItem("theme", "dark"); }, KEYS),

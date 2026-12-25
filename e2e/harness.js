@@ -76,6 +76,12 @@ const json = (req, body, status = 200) => {
   req.respond({ status, contentType: "application/json", body: JSON.stringify(body) });
   return true;
 };
+/** Answers like the grading routes' gradeStream: one NDJSON line per finished field, then the validated whole. */
+const gradeStream = (req, data) => {
+  const events = [...Object.entries(data).map(([k, v]) => ({ t: "field", k, v })), { t: "done", data }];
+  req.respond({ status: 200, contentType: "application/x-ndjson; charset=utf-8", body: events.map((e) => JSON.stringify(e) + "\n").join("") });
+  return true;
+};
 const clickText = (page, text, sel = "button,a") => page.evaluate((text, sel) => { const e = [...document.querySelectorAll(sel)].find((b) => { const t = b.innerText.trim(); return t === text || t.startsWith(text); }); if (!e) return false; e.click(); return true; }, text, sel);
 const clickContains = (page, text, sel = "button,a") => page.evaluate((text, sel) => { const e = [...document.querySelectorAll(sel)].find((b) => b.innerText.includes(text)); if (!e) return false; e.click(); return true; }, text, sel);
 const clickIn = (page, scope, text) => page.evaluate((scope, text) => { const e = [...document.querySelectorAll(`${scope} button`)].find((b) => b.innerText.trim() === text); if (!e) return false; e.click(); return true; }, scope, text);
@@ -115,4 +121,4 @@ function scenario(name, fn, opts = {}) {
   });
 }
 
-module.exports = { BASE, AI, sleep, now, day, launch, newPage, json, clickText, clickContains, clickIn, waitText, setValue, bodyText, goto, scanContrast, scenario };
+module.exports = { BASE, AI, sleep, now, day, launch, newPage, json, gradeStream, clickText, clickContains, clickIn, waitText, setValue, bodyText, goto, scanContrast, scenario };

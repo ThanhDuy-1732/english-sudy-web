@@ -1,12 +1,18 @@
 // Writing tasks: submit, result, draft recovery, rewrite practice and failure handling (grading is mocked).
-const { scenario, newPage, goto, json, clickText, clickContains, setValue, bodyText, sleep, now, AI } = require("./harness");
+const { scenario, newPage, goto, json, gradeStream, clickText, clickContains, setValue, bodyText, sleep, now, AI } = require("./harness");
 const { feedbackW } = require("./fixtures");
 
 const words = (n) => Array.from({ length: n }, (_, i) => ["technology", "education", "students", "learning"][i % 4]).join(" ") + ".";
 const fb = () => feedbackW(6.5, [{ excerpt: "technology education", issue: "Repetitive", category: "lexical", suggestion: "Use synonyms" }]);
 const rec = (n) => ({ id: "rw1", taskId: "task2-opinion", kind: "ielts_task2", prompt: "P", content: "E", wordCount: 120, createdAt: now,
   feedback: feedbackW(6, Array.from({ length: n }, (_, i) => ({ excerpt: `bad sentence ${i + 1}`, issue: `issue ${i + 1}`, category: "grammar", suggestion: `good sentence ${i + 1}` }))) });
-const grade = (req) => (req.url().endsWith("/api/write/grade") ? json(req, fb()) : false);
+// Like the server: grading streams the feedback without a model answer, which the result page then asks for.
+const grade = (req) => {
+  const { modelAnswer, ...feedback } = fb();
+  if (req.url().endsWith("/api/write/grade")) return gradeStream(req, feedback);
+  if (req.url().endsWith("/api/write/model-answer")) return json(req, { modelAnswer });
+  return false;
+};
 
 async function submit(page, id, n) {
   await goto(page, `/write/task/${id}`);
@@ -23,7 +29,7 @@ scenario("writing tasks can be submitted and graded", async ({ browser, check })
   const page = await newPage(browser, { intercept: grade });
   const r1 = await submit(page, "task2-opinion", 262);
   check("Task 2: enabled at the minimum, grading returns a result page", r1.enabled && r1.ok);
-  check("Task 2: result shows bands, annotations and model answer", /OVERALL/i.test(r1.text) && /BÀI MẪU/i.test(r1.text) && /BÀI VIẾT CÓ CHÚ THÍCH/i.test(r1.text));
+  check("Task 2: result shows bands, annotations and model answer", /OVERALL/i.test(r1.text) && /BÀI MẪU/i.test(r1.text) && /The line graph illustrates/.test(r1.text) && /BÀI VIẾT CÓ CHÚ THÍCH/i.test(r1.text));
   const saved = await page.evaluate(() => { const r = JSON.parse(localStorage.getItem("writingSubmissions") || "[]")[0]; return r && { taskId: r.taskId, drafts: Object.keys(localStorage).filter((k) => k.startsWith("writingTaskDraft")).length }; });
   check("record keeps its taskId and the draft is cleared", saved?.taskId === "task2-opinion" && saved.drafts === 0, JSON.stringify(saved));
   const r2 = await submit(page, "task1-bar", 155);

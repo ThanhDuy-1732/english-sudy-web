@@ -46,6 +46,6 @@ Trên Android Chrome và iPhone Safari, kiểm tra cả tab web và app đã cà
 5. Bắt đầu countdown/mock/prep speaking, chuyển app hoặc khóa màn hình 30s rồi trở lại: thời gian được cập nhật, callback hết giờ chỉ chạy một lần. Thời gian ẩn không tính vào thời gian học.
 6. Ghi âm trên Safari/Chrome; từ chối quyền mic, rời trang khi đang ghi âm, nghe lại. Kiểm tra định dạng thực tế của file upload, đặc biệt iOS trước 18.4 (MP4 thay cho WebM).
 7. Lưu dữ liệu lúc mất mạng, mở lại app rồi bật mạng: queue còn dữ liệu và xử lý thành công; giả lập server 503 để kiểm tra backoff/failed/retry.
-8. Deploy build mới khi app cũ còn mở: hiện nút cập nhật, không tự mất bài đang làm; bấm cập nhật rồi mở lại offline.
+8. Deploy build mới khi app cũ còn mở: trang đang mở không tự tải lại, không mất bài đang làm; chuyển sang trang khác thì tải bản mới; rồi mở lại offline.
 
 `firebase.json` và `next.config.mjs` đều đặt header service worker. Triển khai theo `docs/firebase-deploy.md`; xác nhận domain thật trả 200 và API routes hoạt động. URL mặc định `study-project-f9e9d.web.app` trả 404 ở lần kiểm tra 2026-10-01; cấu hình PWA trong mã nguồn không xác nhận việc deploy đã hoàn tất.
