@@ -1,7 +1,8 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import GrammarQuizPage from "../quiz/page";
 import RoadmapLessonPage from "../roadmap/[lesson]/page";
 import GrammarRoadmapPage from "../roadmap/page";
+import { getSessions } from "@/lib/sessions";
 import { awardStars, getLessonTheory, getStars, ROADMAP, saveLessonTheory } from "@/lib/grammar-roadmap";
 
 jest.mock("next/link", () => ({ __esModule: true, default: ({ children, href, className }: { children: React.ReactNode; href: string; className?: string }) => <a href={href} className={className}>{children}</a> }));
@@ -77,4 +78,23 @@ test("a failed level test does not mark the level", async () => {
   }
   expect(await screen.findByRole("status")).toHaveTextContent("Chưa vượt bậc A1");
   expect(localStorage.getItem("grammarRoadmap")).toBeNull();
+});
+
+test("reading a lesson for a minute is recorded; a glance is not", () => {
+  jest.useFakeTimers();
+  try {
+    saveLessonTheory({ id: lesson.id, name: lesson.title, rules: [RULE] });
+    const glance = render(<RoadmapLessonPage />);
+    act(() => { jest.advanceTimersByTime(20_000); });
+    glance.unmount();
+    expect(getSessions()).toEqual([]);
+
+    const { unmount } = render(<RoadmapLessonPage />);
+    act(() => { jest.advanceTimersByTime(61_000); });
+    unmount();
+    expect(getSessions()).toHaveLength(1);
+    expect(getSessions()[0]).toMatchObject({ type: "grammar", metadata: { lessonId: lesson.id }, finishedAt: expect.any(String) });
+  } finally {
+    jest.useRealTimers();
+  }
 });

@@ -6,7 +6,7 @@ import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { getWordsForReview, type LearnedWord } from "@/lib/storage";
 import { track } from "@/lib/analytics";
-import { startSession, finishSession, cancelSession } from "@/lib/sessions";
+import { startSession, saveProgress, finishSession, cancelSession } from "@/lib/sessions";
 import Flashcard from "@/components/Flashcard";
 import SentenceReviewCard from "@/components/SentenceReviewCard";
 import { getDueSentenceCards, type SentenceCard } from "@/lib/sentence-cards";
@@ -55,13 +55,16 @@ export default function ReviewPage() {
     return () => {
       sendVocabReview();
       if (sessionIdRef.current) {
-        cancelSession(sessionIdRef.current);
+        // Leaving with cards still due is still a review; only opening the page is not.
+        const { again, hard, good, easy } = countsRef.current;
+        if (again + hard + good + easy > 0) finishSession(sessionIdRef.current);
+        else cancelSession(sessionIdRef.current);
         sessionIdRef.current = null;
       }
     };
   }, []);
 
-  // Also sent when leaving half-way: those words were reviewed even though the session is dropped.
+  // Also sent when leaving half-way: those words were reviewed even with cards still due.
   function sendVocabReview() {
     if (gradedWordsRef.current > 0) track("vocab_review", { word_count: gradedWordsRef.current });
     gradedWordsRef.current = 0;
@@ -78,19 +81,18 @@ export default function ReviewPage() {
     else if (quality === 4) countsRef.current.good++;
     else countsRef.current.easy++;
 
+    // Chips can change the queue mid-session, so the total is what was actually graded.
+    const counts = countsRef.current;
+    counts.total = counts.again + counts.hard + counts.good + counts.easy;
+    if (sessionIdRef.current) saveProgress(sessionIdRef.current, { totalItems: counts.total, correctItems: counts.good + counts.easy });
+
     const remaining = getWordsForReview(active);
     const remainingSentences = getDueSentenceCards();
     setWords(remaining);
     setSentences(remainingSentences);
     if (remaining.length + remainingSentences.length === 0 && sessionIdRef.current) {
       sendVocabReview();
-      const counts = countsRef.current;
-      // Chips can change the queue mid-session, so the total is what was actually graded.
-      counts.total = counts.again + counts.hard + counts.good + counts.easy;
-      finishSession(sessionIdRef.current, {
-        totalItems: counts.total,
-        correctItems: counts.good + counts.easy,
-      });
+      finishSession(sessionIdRef.current);
       sessionIdRef.current = null;
       setSummary({ ...counts, durationSeconds: Math.round((Date.now() - startTimeRef.current) / 1000) });
     }

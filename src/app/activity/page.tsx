@@ -4,6 +4,7 @@ import RetentionNotice from "@/components/RetentionNotice";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { getSessions, type LearningActivityType, type LearningSession } from "@/lib/sessions";
+import { countStudyDays } from "@/lib/streak";
 
 const labels: Record<LearningActivityType, string> = {
   vocabulary: "Từ vựng",
@@ -39,6 +40,7 @@ function duration(seconds: number): string {
 
 export default function ActivityPage() {
   const [groups, setGroups] = useState<[string, LearningSession[]][] | null>(null);
+  const [studyDays, setStudyDays] = useState(0);
 
   useEffect(() => {
     const byDate = new Map<string, LearningSession[]>();
@@ -47,6 +49,7 @@ export default function ActivityPage() {
       if (!byDate.has(date)) byDate.set(date, []);
       byDate.get(date)!.push(session);
     }
+    setStudyDays(countStudyDays(getSessions(), 30));
     setGroups(Array.from(byDate.entries()).sort(([a], [b]) => b.localeCompare(a)));
   }, []);
 
@@ -73,6 +76,7 @@ export default function ActivityPage() {
     <main className="page">
       <div className="mx-auto max-w-2xl">
         <h1 className="page-title">Hoạt động</h1>
+        <p className="page-lead">{studyDays} ngày học trong 30 ngày qua. Ngày chỉ tra từ hoặc dịch không tính.</p>
         <RetentionNotice className="mb-8 mt-4" />
         <div className="space-y-6">
           {groups.map(([date, sessions]) => (

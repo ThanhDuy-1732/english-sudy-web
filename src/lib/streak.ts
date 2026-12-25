@@ -1,3 +1,4 @@
+import { localDateKey } from "./date";
 import type { LearningSession } from "./sessions";
 
 export interface StreakInfo {
@@ -6,24 +7,36 @@ export interface StreakInfo {
   activeDaysThisWeek: number;
 }
 
-function localDate(iso: string): string {
-  const d = new Date(iso);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+/**
+ * The one definition of studying, shared by streaks, /stats, /activity and the study reminder:
+ * a finished session, except looking a word up or translating.
+ */
+export function isStudySession(session: LearningSession): boolean {
+  return Boolean(session.finishedAt) && session.type !== "translation" && session.metadata?.source !== "lookup";
 }
 
-function formatDate(d: Date): string {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+/** Local dates (YYYY-MM-DD) with at least one study session. */
+function studyDates(sessions: LearningSession[]): Set<string> {
+  return new Set(sessions.filter(isStudySession).map((s) => localDateKey(new Date(s.startedAt))));
+}
+
+/** Study days among the last `days` days, today included. */
+export function countStudyDays(sessions: LearningSession[], days = 30, referenceDate = new Date()): number {
+  const first = new Date(referenceDate);
+  first.setDate(first.getDate() - (days - 1));
+  const [from, to] = [localDateKey(first), localDateKey(referenceDate)];
+  return [...studyDates(sessions)].filter((date) => date >= from && date <= to).length;
 }
 
 export function computeStreak(sessions: LearningSession[], referenceDate = new Date()): StreakInfo {
-  const activeDates = new Set(sessions.map((s) => localDate(s.startedAt)));
+  const activeDates = studyDates(sessions);
 
   // Current streak — count backward from referenceDate; until today is over, a run ending yesterday still stands
   let currentStreak = 0;
   const cursor = new Date(referenceDate);
   cursor.setHours(12, 0, 0, 0);
-  if (!activeDates.has(formatDate(cursor))) cursor.setDate(cursor.getDate() - 1);
-  while (activeDates.has(formatDate(cursor))) {
+  if (!activeDates.has(localDateKey(cursor))) cursor.setDate(cursor.getDate() - 1);
+  while (activeDates.has(localDateKey(cursor))) {
     currentStreak++;
     cursor.setDate(cursor.getDate() - 1);
   }
@@ -55,7 +68,7 @@ export function computeStreak(sessions: LearningSession[], referenceDate = new D
     const d = new Date(weekStart);
     d.setDate(weekStart.getDate() + i);
     if (d > referenceDate) break;
-    if (activeDates.has(formatDate(d))) activeDaysThisWeek++;
+    if (activeDates.has(localDateKey(d))) activeDaysThisWeek++;
   }
 
   return { currentStreak, longestStreak: longest, activeDaysThisWeek };

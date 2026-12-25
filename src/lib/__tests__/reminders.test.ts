@@ -37,3 +37,10 @@ test("builds a daily calendar event with an alert, starting tomorrow at the chos
   expect(ics).toContain("URL:https://study.example/today");
   expect(ics.startsWith("BEGIN:VCALENDAR\r\n")).toBe(true);
 });
+
+test("a lookup alone does not silence the nudge", () => {
+  localStorage.setItem("learnedWords", JSON.stringify([word]));
+  const at = new Date(2026, 10, 17, 9, 0).toISOString();
+  localStorage.setItem("learningSessions", JSON.stringify([{ id: "l", type: "vocabulary", startedAt: at, finishedAt: at, durationSeconds: 0, metadata: { source: "lookup" } }]));
+  expect(studyNudge("20:00", evening)).not.toBeNull();
+});

@@ -19,7 +19,7 @@ import { getLearnedWords } from "@/lib/storage";
 import { getAttempts } from "@/lib/exam/exam-storage";
 import { getSessions } from "@/lib/sessions";
 import { computeWeeklyReport } from "@/lib/weekly-report";
-import { computeStreak } from "@/lib/streak";
+import { computeStreak, countStudyDays } from "@/lib/streak";
 import ExamAccuracyChart from "@/components/charts/ExamAccuracyChart";
 import WeaknessRadar from "@/components/charts/WeaknessRadar";
 import BandTimelineChart from "@/components/charts/BandTimelineChart";
@@ -83,7 +83,7 @@ export default function StatsPage() {
     setWeeklyReport(computeWeeklyReport(allSessions, attempts));
     setStreakInfo(computeStreak(allSessions));
     setTotalWords(learned.length);
-    setActiveDays(daily.filter((day) => day.count > 0).length);
+    setActiveDays(countStudyDays(allSessions, 30));
     setLoaded(true);
   }, []);
 

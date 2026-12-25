@@ -43,3 +43,15 @@ test("groups completed sessions by local date with duration and accuracy", () =>
   expect(screen.getByText("30s")).toBeInTheDocument();
   expect(screen.queryByText("Luyện thi")).not.toBeInTheDocument();
 });
+
+test("shows the same study-day count as /stats, while still listing translations", async () => {
+  const now = new Date().toISOString();
+  const yesterday = new Date(Date.now() - 86_400_000).toISOString();
+  localStorage.setItem("learningSessions", JSON.stringify([
+    { id: "r", type: "review", startedAt: now, finishedAt: now, durationSeconds: 60 },
+    { id: "t", type: "translation", startedAt: yesterday, finishedAt: yesterday, durationSeconds: 0 },
+  ]));
+  render(<ActivityPage />);
+  expect(await screen.findByText(/ngày học trong 30 ngày qua/)).toHaveTextContent("1 ngày học");
+  expect(screen.getByText("Dịch")).toBeInTheDocument();
+});
