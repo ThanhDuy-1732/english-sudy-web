@@ -22,10 +22,11 @@ const ResponseSchema = z.object({
       z.object({
         tone: z.string(),
         text: z.string(),
-        reading: z.string().optional(),
-        note: z.string().optional(),
-        example: z.string().optional(),
-        exampleVi: z.string().optional(),
+        // The model writes null for fields the prompt tells it to omit; parseTranslation drops them.
+        reading: z.string().nullish(),
+        note: z.string().nullish(),
+        example: z.string().nullish(),
+        exampleVi: z.string().nullish(),
       })
     )
     .min(1),
@@ -141,8 +142,10 @@ export async function POST(req: NextRequest) {
   const failed = () => NextResponse.json({ error: "Không dịch được lúc này. Vui lòng thử lại." }, { status: 503 });
   let providerUsed = "";
   const askRaw = (content: string, provider: string | undefined, repair = false, skip: string[] = []) => {
+    // The learner typed on or pressed "Huỷ": do not spend another call on this text.
+    req.signal.throwIfAborted();
     const disabled = [...(body?.disabledProviders ?? []), ...skip];
-    return callTask({ task: "translation", prompt: content, provider, disabledProviders: disabled.length ? disabled : undefined, repair }).then((result) => {
+    return callTask({ task: "translation", prompt: content, provider, disabledProviders: disabled.length ? disabled : undefined, repair, signal: req.signal }).then((result) => {
       providerUsed = result.providerId;
       return result.text;
     });
@@ -173,6 +176,7 @@ export async function POST(req: NextRequest) {
     }
     return NextResponse.json(parsed, { headers: { "X-Provider-Used": providerUsed } });
   } catch (error) {
+    if (req.signal.aborted) return new NextResponse(null, { status: 499 });
     console.error("Failed to translate", error);
     return failed();
   }

@@ -59,3 +59,15 @@ test("callTask keeps locked providers out of the chain without the unlock cookie
     delete process.env.OPENCODE_LOCK_PASSWORD;
   }
 });
+
+test("a cancelled call passes the signal on and is not counted as an AI error", async () => {
+  const { callWithFallback } = jest.requireMock("../providers") as { callWithFallback: jest.Mock };
+  const { recordMetric } = jest.requireMock("../ai-metrics") as { recordMetric: jest.Mock };
+  callWithFallback.mockClear();
+  recordMetric.mockClear();
+  callWithFallback.mockRejectedValueOnce(new Error("aborted"));
+  const signal = AbortSignal.abort();
+  await expect(callTask({ task: "translation", prompt: "p", signal })).rejects.toThrow("aborted");
+  expect(callWithFallback.mock.calls[0][3].signal).toBe(signal);
+  expect(recordMetric).not.toHaveBeenCalled();
+});

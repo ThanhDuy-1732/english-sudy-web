@@ -342,7 +342,7 @@ describe("tự dịch khi gõ", () => {
     type("Xin");
     await wait(300);
     type("Xin chào");
-    await wait(799);
+    await wait(1499);
     expect(sent()).toEqual([]);
     await wait(1);
     expect(sent()).toEqual(["Xin chào"]);
@@ -366,12 +366,12 @@ describe("tự dịch khi gõ", () => {
   test("câu trả lời cũ về trễ không đè bản mới; lịch sử chỉ giữ câu đầy đủ", async () => {
     render(<TranslatePage />);
     type("Xin chào");
-    await wait(800);
+    await wait(1500);
     await answers[0]("你好");
     type("Xin chào bạn");
-    await wait(800);
+    await wait(1500);
     type("Xin chào bạn nhé");
-    await wait(800);
+    await wait(1500);
     await answers[2]("你好呀");
     await answers[1]("你好朋友");
     expect(screen.getByText("你好呀")).toBeInTheDocument();
@@ -379,7 +379,7 @@ describe("tự dịch khi gõ", () => {
     expect(historyTexts()).toEqual(["Xin chào bạn nhé"]);
 
     type("Tạm biệt");
-    await wait(800);
+    await wait(1500);
     await answers[3]("再见");
     expect(historyTexts()).toEqual(["Tạm biệt", "Xin chào bạn nhé"]);
   });
@@ -387,7 +387,7 @@ describe("tự dịch khi gõ", () => {
   test("xoá hết chữ thì xoá kết quả và bỏ lượt đang dịch", async () => {
     render(<TranslatePage />);
     type("Xin chào");
-    await wait(800);
+    await wait(1500);
     type("");
     await answers[0]("你好");
     await wait(2000);
@@ -399,21 +399,22 @@ describe("tự dịch khi gõ", () => {
   test("đổi ngôn ngữ đích thì dịch lại; đảo chiều thì dịch tiếp từ bản dịch", async () => {
     render(<TranslatePage />);
     type("Xin chào");
-    await wait(800);
+    await wait(1500);
     await answers[0]("你好");
     fireEvent.click(screen.getByRole("button", { name: "Đảo chiều" }));
     expect(screen.getByLabelText("Nội dung cần dịch")).toHaveValue("你好");
-    await wait(800);
+    await wait(1500);
     await answers[1]("Xin chào");
     fireEvent.change(screen.getByLabelText("Ngôn ngữ đích"), { target: { value: "en" } });
-    await wait(800);
+    // The text is final, so a new language does not wait as long as typing does.
+    await wait(300);
     expect(translate.mock.calls[2][0]).toEqual({ text: "你好", from: "zh", to: "en", tone: "polite" });
   });
 
   test("mở lại mục lịch sử không gọi AI", async () => {
     render(<TranslatePage />);
     type("Xin chào");
-    await wait(800);
+    await wait(1500);
     await answers[0]("你好");
     type("");
     fireEvent.click(screen.getByRole("button", { name: /Xin chào/ }));

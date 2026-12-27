@@ -28,7 +28,11 @@ import { SUGGEST_LIMIT, applySuggestion, fetchEnglish, fold, loadViList, suggest
 
 // Pause in typing before the text is translated on its own. Every translation is an AI call with a per-minute quota
 // (ours and the provider's), so not on each key.
-const AUTO_TRANSLATE_MS = 800;
+// Every pause costs one request of Groq's daily quota (100 on the free plan, Dec 2026); once it is spent, translations
+// fall back to a provider ~3x slower. "Dịch" translates at once.
+const AUTO_TRANSLATE_MS = 1500;
+// Another language for a text that is already translated: a deliberate pick, no typing to wait for.
+const CHANGE_LANGUAGE_MS = 300;
 
 const requestKey = (text: string, pair: TranslatePair) => `${pair.from}|${pair.to}|${text.trim()}`;
 
@@ -86,7 +90,7 @@ export default function TranslatePage() {
     if (!text.trim() || text.length > MAX_TRANSLATE_CHARS) return;
     const timer = setTimeout(() => {
       if (requested.current !== requestKey(text, pair)) void translateText(text, pair, true);
-    }, AUTO_TRANSLATE_MS);
+    }, text === resultText ? CHANGE_LANGUAGE_MS : AUTO_TRANSLATE_MS);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- translateText is new on every render
   }, [text, pair]);

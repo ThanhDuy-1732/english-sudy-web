@@ -236,3 +236,26 @@ test("streamWithFallback falls back when a provider fails before its first chunk
   expect(committed.providerId).toBe("c");
   await expect(collect(committed.stream)).rejects.toThrow("cut");
 });
+
+test("callWithFallback stops when the caller cancels: the provider call is aborted and no other provider is tried", async () => {
+  const caller = new AbortController();
+  const mockA = jest.fn(
+    (_prompt: string, opts: { signal: AbortSignal }) =>
+      new Promise<string>((_, reject) => opts.signal.addEventListener("abort", () => reject(new Error("aborted"))))
+  );
+  const mockB = jest.fn<Promise<string>, [string]>().mockResolvedValue("ok");
+  const onFail = jest.fn();
+  const fn = createCallWithFallback([makeProvider("a", mockA as unknown as jest.Mock), makeProvider("b", mockB)]);
+  const pending = fn("hello", undefined, undefined, { signal: caller.signal }, onFail);
+  caller.abort();
+  await expect(pending).rejects.toThrow("aborted");
+  expect(mockB).not.toHaveBeenCalled();
+  expect(onFail).not.toHaveBeenCalled();
+});
+
+test("callWithFallback calls no provider when the caller has already cancelled", async () => {
+  const mockA = jest.fn<Promise<string>, [string]>().mockResolvedValue("ok");
+  const fn = createCallWithFallback([makeProvider("a", mockA)]);
+  await expect(fn("hello", undefined, undefined, { signal: AbortSignal.abort() })).rejects.toBeDefined();
+  expect(mockA).not.toHaveBeenCalled();
+});

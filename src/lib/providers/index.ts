@@ -27,7 +27,7 @@ function isRetryableError(error: unknown): boolean {
 }
 
 // Aborts the provider call on timeout so an abandoned request stops (and stops retrying) instead of running on.
-function withTimeout<T>(run: (signal: AbortSignal) => Promise<T>, id: string, ms: number): Promise<T> {
+function withTimeout<T>(run: (signal: AbortSignal) => Promise<T>, id: string, ms: number, caller?: AbortSignal): Promise<T> {
   const controller = new AbortController();
   let timer: ReturnType<typeof setTimeout>;
   const timeout = new Promise<never>((_, reject) => {
@@ -36,7 +36,12 @@ function withTimeout<T>(run: (signal: AbortSignal) => Promise<T>, id: string, ms
       reject(new ProviderTimeoutError(id, ms));
     }, ms);
   });
-  return Promise.race([run(controller.signal), timeout]).finally(() => clearTimeout(timer));
+  const cancel = () => controller.abort();
+  caller?.addEventListener("abort", cancel, { once: true });
+  return Promise.race([run(controller.signal), timeout]).finally(() => {
+    clearTimeout(timer);
+    caller?.removeEventListener("abort", cancel);
+  });
 }
 
 function orderProviders(providers: AIProvider[], preferredId?: string, disabledIds?: string[]): AIProvider[] {
@@ -109,10 +114,13 @@ export function createCallWithFallback(providers: AIProvider[]) {
     const { timeoutMs = PROVIDER_TIMEOUT_MS, ...genOpts } = opts;
     let lastError: unknown;
     for (const provider of ordered) {
+      if (genOpts.signal?.aborted) throw genOpts.signal.reason ?? new Error("aborted");
       try {
-        const text = await withTimeout((signal) => provider.generateContent(prompt, { ...genOpts, signal }), provider.id, timeoutMs);
+        const text = await withTimeout((signal) => provider.generateContent(prompt, { ...genOpts, signal }), provider.id, timeoutMs, genOpts.signal);
         return { text, providerId: provider.id };
       } catch (error) {
+        // The caller gave up: not a provider failure, and nobody is waiting for another provider's answer.
+        if (genOpts.signal?.aborted) throw error;
         onFail?.(provider.id, error);
         if (!isRetryableError(error)) throw error;
         lastError = error;

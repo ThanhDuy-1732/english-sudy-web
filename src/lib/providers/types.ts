@@ -11,7 +11,7 @@ export interface GenerateOpts {
   temperature?: number;
   /** Asks reasoning models for little ("low") or no ("none") thinking: faster and fewer tokens. Ignored by providers without the knob. */
   effort?: "low" | "none";
-  /** Aborted by the fallback chain when the provider runs past its timeout. */
+  /** Aborted by the caller (request cancelled) or by the fallback chain when the provider runs past its timeout. */
   signal?: AbortSignal;
 }
 

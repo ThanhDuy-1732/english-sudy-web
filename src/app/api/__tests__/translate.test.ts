@@ -213,3 +213,43 @@ test("đích tiếng Việt: xin phiên âm của từ gốc và ví dụ bằng
   expect(prompt).toContain("how the SOURCE text is read");
   expect(prompt).toContain("never Vietnamese");
 });
+
+test("AI trả null cho trường không bắt buộc (câu đầy đủ) → dùng luôn, không hỏi lại", async () => {
+  mockCallTask.mockResolvedValue({
+    text: JSON.stringify({
+      detected: "vi",
+      vietnamese: "Tôi bị lạc",
+      results: [{ tone: "polite", text: "I'm lost.", reading: null, note: null, example: null, exampleVi: null }],
+    }),
+    providerId: "groq",
+  });
+  const res = await post({ text: "Tôi bị lạc", from: "auto", to: "en", tone: "polite" });
+
+  expect(res.status).toBe(200);
+  expect((await res.json()).results).toEqual([{ tone: "polite", text: "I'm lost.", note: "" }]);
+  expect(mockCallTask).toHaveBeenCalledTimes(1);
+});
+
+test("người dùng gõ tiếp (request bị huỷ) → dừng, không gọi AI sửa JSON, không ghi lỗi", async () => {
+  const caller = new AbortController();
+  const logged = jest.spyOn(console, "error").mockImplementation(() => {});
+  let seen: AbortSignal | undefined;
+  mockCallTask.mockImplementation(async (opts) => {
+    seen = opts.signal;
+    caller.abort();
+    return { text: "không phải JSON", providerId: "groq" };
+  });
+  const res = await POST(
+    new NextRequest("http://localhost/api/translate", {
+      method: "POST",
+      body: JSON.stringify({ text: "Xin chào", from: "vi", to: "en" }),
+      signal: caller.signal,
+    })
+  );
+
+  expect(seen?.aborted).toBe(true);
+  expect(res.status).toBe(499);
+  expect(mockCallTask).toHaveBeenCalledTimes(1);
+  expect(logged).not.toHaveBeenCalled();
+  logged.mockRestore();
+});

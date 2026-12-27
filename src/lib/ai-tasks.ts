@@ -31,6 +31,8 @@ export interface CallTaskOptions {
   temperature?: number;
   /** True when this call re-asks the model after its JSON failed the schema. */
   repair?: boolean;
+  /** Stops the call and the fallback chain, e.g. `req.signal` when the learner typed on. Only callTask reads it. */
+  signal?: AbortSignal;
 }
 
 // ponytail: static map; make settings-driven if per-task provider pinning is needed
@@ -130,13 +132,14 @@ export async function callTask(opts: CallTaskOptions): Promise<{ text: string; p
 
   try {
     const { preferred, callOpts, disabled } = await prepare(opts);
-    const result = await callWithFallback(opts.prompt, preferred, disabled, callOpts, failRecorder(failed));
+    const result = await callWithFallback(opts.prompt, preferred, disabled, opts.signal ? { ...callOpts, signal: opts.signal } : callOpts, failRecorder(failed));
     success = true;
     providerId = result.providerId;
     outChars = result.text.length;
     return result;
   } finally {
-    record(opts, { start, success, providerId, outChars, failed });
+    // A cancelled call says nothing about the providers, so it must not raise the error rate in /admin.
+    if (success || !opts.signal?.aborted) record(opts, { start, success, providerId, outChars, failed });
   }
 }
 
