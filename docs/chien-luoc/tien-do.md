@@ -1,5 +1,42 @@
 # Tiến độ – Phòng Chiến lược (ThankZ English)
-Cập nhật: 2026-12-19
+Cập nhật: 2026-12-25
+
+Bản tổng hợp mới nhất: [2026-12-25-tong-hop-nang-cap](2026-12-25-tong-hop-nang-cap.md).
+
+## Đợt 25/12/2026
+
+| Việc | Phụ trách | Hạn | Trạng thái | Kết quả | Ghi chú |
+|---|---|---|---|---|---|
+| Hướng nâng cấp, kế hoạch 30 ngày | phòng Chiến lược | 2026-12-25 | xong | [huong-nang-cap](2026-12-25-huong-nang-cap.md) | Báo cáo xong; nội dung là đề xuất, chưa được duyệt |
+| Review chất lượng ba báo cáo | strategy-quality-manager | 2026-12-25 | xong | [review](2026-12-25-review.md) | Đạt có điều kiện; các báo cáo đã sửa một vòng, chưa có lượt kiểm lại bản sửa |
+
+## Kế hoạch 30 ngày mới (26/12/2026–24/01/2027): ĐỀ XUẤT, chủ dự án chưa duyệt
+
+Hướng A, "Giữ an toàn và gọn". Tiến độ: 2/11 việc đã deploy 25/12 (4 và 7, commit `f90e042`). Số việc và chi tiết theo mục 4, 5 của [kế hoạch](2026-12-25-huong-nang-cap.md). Người phụ trách và hạn cũng là đề xuất.
+
+| Việc | Phụ trách | Hạn | Trạng thái | Kết quả | Ghi chú |
+|---|---|---|---|---|---|
+| 1. Xuất file sao lưu từng máy, rồi đồng bộ, cất mã | chủ dự án | 2026-12-28 | chưa làm | – | Sao lưu trước, đồng bộ sau |
+| Chốt "ngày học", đếm mốc nền, cài lịch nhắc `.ics` | chủ dự án | 2026-12-28 | chưa làm | – | Mục 2 của kế hoạch |
+| 7. Đếm đúng ngày học | phiên chính | 2026-12-28 | xong, đã deploy | commit `5e0550f` | Theo định nghĩa đề xuất: chỉ dịch hoặc tra từ thì không tính. Đọc bài Lộ trình đủ 1 phút thì tính |
+| 3. Giữ bản đồng bộ của 3 ngày gần nhất | it-be | 2026-12-28 | chưa làm | – | |
+| 4. Cập nhật Next trong nhánh 15 | phiên chính | 2026-12-28 | xong, đã deploy | commit `5e0550f` | 15.5.31; sửa luôn lockfile khiến `npm ci` lỗi |
+| 5. Giãn nhịp đồng bộ | it-be | 2026-12-28 | chưa làm | – | Giữ lần đồng bộ lúc ẩn/hiện app |
+| 2. Giữ nguyên DB đồng bộ, rà chi phí AI | chủ dự án | 2027-01-04 | chưa làm | – | Không đổi DB ngày 01/01 |
+| 6. Một banner mỗi lúc ở Hôm nay, báo đồng bộ hỏng | it-fe | 2027-01-04 | chưa làm | – | Gồm T6 ở [tiến độ review](../review/tien-do.md) |
+| 8. Sửa tài liệu DB, cấu hình trang | it-be | 2027-01-04 | chưa làm | – | |
+| Đọc nhật ký DB A (chỉ đọc) | it-be | từ 2027-01-01 | chưa làm | – | Chờ DB A mở lại |
+| 9. Gỡ Firebase | it-fe | 2027-01-12 | chưa làm | – | Bỏ nếu phần trước cổng vượt 3 ngày |
+| 10. Xoá mã chết | it-fe | 2027-01-12 | chưa làm | – | Như việc 9 |
+| Thử đồng bộ và mic trên điện thoại thật | chủ dự án | 2027-01-12 | chưa làm | – | |
+| **Chốt cổng dừng** (kỳ 14/12–12/01) | chủ dự án | 2027-01-13 | chưa làm | – | Chọn nhánh theo mục 2 |
+| 11. Lên Next 16, ESLint 9 | it-be; it-qa chạy e2e, PWA | 2027-01-18 | chưa làm | – | Chỉ khi đạt từ 4 ngày; dừng ở 2 ngày công; hạn cuối 31/01 |
+| Theo kết quả cổng: 3.9 từ 19/01, phép thử 10 ngày, hoặc ghi lý do không mở app | theo nhánh | 2027-01-23 | chưa làm | – | Chỉ làm một nhánh |
+| **Chốt hướng** A, B, C hoặc dừng | chủ dự án | 2027-01-24 | chưa làm | – | |
+
+Rủi ro tiến độ: Next 16 là ước lượng kém chắc nhất.
+
+## Lịch sử: đợt 14/12/2026
 
 | Việc | Phụ trách | Hạn | Trạng thái | Kết quả | Ghi chú |
 |---|---|---|---|---|---|
@@ -12,7 +49,9 @@ Cập nhật: 2026-12-19
 
 **Lưu ý:** E1–E15 trong file review **chưa được sửa vào 4 báo cáo**. Bản tổng hợp mới chỉ đính chính phần ảnh hưởng quyết định; khi số liệu khác nhau, lấy theo bản tổng hợp.
 
-## Việc theo lộ trình 30 ngày
+## Lịch sử: lộ trình 30 ngày cũ (14/12)
+
+**Nếu chủ dự án duyệt kế hoạch mới, kế hoạch đó thay thế lộ trình này.** Chưa duyệt thì bảng dưới vẫn giữ nguyên trạng thái.
 
 | Việc | Phụ trách | Hạn | Trạng thái | Kết quả | Ghi chú |
 |---|---|---|---|---|---|
@@ -28,16 +67,25 @@ Cập nhật: 2026-12-19
 Tổng công ước lượng: 6,5–15,5 ngày. Cổng dừng: người dùng chính học dưới 12/30 ngày (đếm ở `/activity`) thì ngừng làm tính năng mới.
 
 ## Bị chặn / cần quyết định
-Chủ dự án cần trả lời 4 câu hỏi:
+Chờ chủ dự án:
+- Duyệt, sửa hay bỏ kế hoạch 30 ngày mới; đồng ý định nghĩa "ngày học".
+- Có đưa báo cáo kỹ thuật 25/12 lên repo GitHub công khai không (đưa nguyên, lược bớt, hay giữ ở máy)? Quyết trước khi commit.
+- Có đồng ý xoá bản đồng bộ thử 25/12 ở DB B không? Chưa xoá.
+- Trả lời 4 câu hỏi ở mục 6 của [kế hoạch](2026-12-25-huong-nang-cap.md).
+
+4 câu hỏi từ 14/12, chưa có trả lời (câu 1, 2 đã gộp vào mục 6 nói trên):
 1. Ai đang dùng app, có ai đăng ký thi không?
 2. iPhone hay Android, học ở đâu, có chịu nói to không?
 3. Trung/Nhật/Hàn có người dùng thật không?
 4. Đang trả bao nhiêu cho OpenCode Go?
 
 ## Tiếp theo
-1. Chủ dự án trả lời 4 câu hỏi và giao người phụ trách tuần 1.
-2. Chủ dự án xuất file sao lưu, ghi mốc nền, thử bản deploy trên điện thoại thật (mic, tự đọc, câu nghe của Đố nhanh).
-3. Sửa E1–E15 vào 4 báo cáo nếu còn dùng chúng làm căn cứ; sau đó kiểm lại E1–E4 và E7.
+1. Chủ dự án xuất file sao lưu trên từng máy (nên làm dù chưa duyệt kế hoạch).
+2. Chủ dự án duyệt kế hoạch mới, chốt "ngày học" và các mục chờ ở trên.
+3. it-be làm việc 3, 5.
+4. Đã sửa 5 kịch bản e2e hỏng (commit `82db503`, deploy 25/12): 4 test cũ, 1 lỗi app khi trình duyệt chặn lưu trữ.
+
+Còn lại từ 14/12: sửa E1–E15 vào 4 báo cáo nếu còn dùng chúng làm căn cứ; sau đó kiểm lại E1–E4 và E7.
 
 ## Tuần 1 đã làm (2026-12-14, commit `19b598c`)
 
