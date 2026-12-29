@@ -18,6 +18,8 @@ export interface LearningSession {
 }
 
 const KEY = "learningSessions";
+/** Fired on window when finishSession closes a session. */
+export const STUDY_FINISHED_EVENT = "study-finished";
 const CAP = 500;
 
 function load(): LearningSession[] {
@@ -94,6 +96,7 @@ export function finishSession(
   save(sessions);
   track("done", session.type);
   trackFinished(session);
+  window.dispatchEvent(new Event(STUDY_FINISHED_EVENT));
 }
 
 /** Every exam, speaking and writing flow ends in finishSession, so their analytics events are sent here. */

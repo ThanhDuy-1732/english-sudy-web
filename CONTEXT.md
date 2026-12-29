@@ -561,6 +561,7 @@ Không cần server. `studyNudge(reminderTime, now?)` trả `{ dueWords, dueSent
 | `GrammarExercise` | Inline fill-in-the-blank or MCQ answer checking |
 | `PronunciationButton` | Web Speech API TTS button |
 | `StudyReminder` | Banner nhắc học khi đã qua giờ nhắc mà hôm nay chưa hoàn thành phiên học nào; "Để mai" ẩn tới mai |
+| `PetCat` | Mèo Cam, mount trong `layout.tsx`: SVG + CSS (`.pet-*` trong `globals.css`), đi dạo ở mép dưới (trên thanh tab điện thoại, bên phải sidebar), chỉ nghỉ gần hai mép; ngủ khi hôm nay chưa có phiên học (`petStatus`), chạm thì nói một câu (`petLine`), nhảy mừng 5 s khi nghe sự kiện `study-finished` (do `finishSession` phát). Ẩn khi đang gõ và ở trang đang làm bài (`isBusyPath` trong `lib/pet.ts`: thêm trang làm bài mới thì thêm vào đây), ở đó chỉ hiện để mừng. Reduced motion: ngồi yên. Bật/tắt ở Cài đặt → Hồ sơ, key `petOff` (`"1"` = tắt; không đồng bộ giữa các máy) |
 | `StreakCalendar` | 26-week calendar heatmap |
 | `VoiceSettingsTab` | Voice picker + sliders |
 | `FirebaseInitializer` | Initializes Firebase analytics in the browser when config is available; skipped when `NEXT_PUBLIC_GA_ID` is set (both are GA4, visits would count twice) |

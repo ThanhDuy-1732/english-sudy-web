@@ -278,6 +278,107 @@
   }
 }
 
+/*
+ * Mèo Cam (components/PetCat.tsx). Only the cat takes touches; the strip it walks on never blocks the page.
+ * The runner is the track minus one cat, so translateX(0–100%) keeps it inside.
+ */
+.pet-track {
+  position: fixed;
+  left: 0.75rem;
+  right: 0.75rem;
+  bottom: calc(5.4rem + env(safe-area-inset-bottom)); /* on top of the phone tab bar */
+  z-index: 20;
+  pointer-events: none;
+}
+
+@media (min-width: 1024px) {
+  .pet-track {
+    left: 15.75rem; /* sidebar 15rem */
+    bottom: 0;
+  }
+}
+
+/* The install/update bar takes the same place. */
+body:has(.pwa-status) .pet-track {
+  display: none;
+}
+
+.pet-runner {
+  width: calc(100% - 4rem);
+  transition: transform 0s linear;
+}
+
+.pet-spot {
+  position: relative;
+  width: 4rem;
+  height: 3.5rem;
+}
+
+.pet-cat {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 1rem;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+
+.pet-cat svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* Sits over the cat (left-0) or ends at the cat's right edge (right-0), so it never leaves the screen. */
+.pet-says {
+  position: absolute;
+  bottom: calc(100% + 0.5rem);
+  width: max-content;
+  max-width: 13rem;
+  border: 1px solid rgb(var(--rule));
+  border-radius: 1rem;
+  background: rgb(var(--card));
+  color: rgb(var(--ink));
+  padding: 0.4rem 0.75rem;
+  font-size: 0.875rem;
+  line-height: 1.35;
+  box-shadow: 0 8px 24px -10px rgb(23 51 42 / 0.35);
+}
+
+.pet-says:empty {
+  display: none;
+}
+
+.pet-cat :is(.pet-tail, .pet-leg-a, .pet-leg-b, .pet-head, .pet-eyes, .pet-paw, .pet-breath) {
+  transform-box: fill-box;
+}
+
+.pet-tail { transform-origin: 50% 100%; animation: pet-sway 1.6s ease-in-out infinite alternate; }
+.pet-eyes { transform-origin: center; animation: pet-blink 4s infinite; }
+.pet-leg-a, .pet-leg-b { transform-origin: 50% 0; animation: pet-step 0.32s ease-in-out infinite alternate; }
+.pet-leg-b { animation-direction: alternate-reverse; }
+.pet-breath { transform-origin: 50% 100%; animation: pet-breathe 2s ease-in-out infinite alternate; }
+.pet-cat[data-pose="lick"] .pet-paw { animation: pet-lift 0.7s ease-in-out infinite alternate; }
+.pet-cat[data-pose="lick"] .pet-head { transform-box: view-box; animation: pet-nod 0.7s ease-in-out infinite alternate; }
+.pet-cat[data-pose="jump"] svg { animation: pet-jump 0.55s ease-out 3; }
+
+.pet-hearts, .pet-zzz { position: absolute; inset: 0; font-style: normal; }
+.pet-hearts i { position: absolute; top: 0; left: 20%; font-style: normal; color: rgb(var(--margin)); opacity: 0; animation: pet-float 1.4s ease-out 2; }
+.pet-hearts i:nth-child(2) { left: 45%; animation-delay: 0.25s; }
+.pet-hearts i:nth-child(3) { left: 68%; animation-delay: 0.5s; }
+.pet-zzz { font-size: 0.8rem; font-weight: 600; color: rgb(var(--muted)); text-align: right; animation: pet-breathe 2s ease-in-out infinite alternate; }
+.pet-zzz b { font-size: 1.1em; vertical-align: super; }
+
+@keyframes pet-sway { from { transform: rotate(-8deg); } to { transform: rotate(10deg); } }
+@keyframes pet-blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.1); } }
+@keyframes pet-step { from { transform: rotate(-22deg); } to { transform: rotate(22deg); } }
+@keyframes pet-breathe { from { transform: scaleY(1); } to { transform: scaleY(1.05); } }
+@keyframes pet-lift { from { transform: translateY(-14px); } to { transform: translateY(-19px); } }
+@keyframes pet-nod { from { transform: translate(32px, 19px) rotate(4deg); } to { transform: translate(32px, 21px) rotate(8deg); } }
+@keyframes pet-jump { 0%, 100% { translate: 0 0; } 45% { translate: 0 -16px; } }
+@keyframes pet-float { 0% { transform: translateY(4px) scale(0.6); opacity: 0; } 25% { opacity: 1; } 100% { transform: translateY(-26px) scale(1.1); opacity: 0; } }
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

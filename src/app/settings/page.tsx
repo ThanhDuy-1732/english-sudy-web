@@ -6,6 +6,7 @@ import { buildReminderIcs } from "@/lib/reminders";
 
 import { useEffect, useId, useState, type ChangeEvent } from "react";
 import { getFontPref, getThemePref, setFontPref, setThemePref, type FontPref, type ThemePref } from "@/lib/theme";
+import { isPetOn, setPetOn } from "@/lib/pet";
 import VoiceSettingsTab from "@/components/VoiceSettingsTab";
 import { useProvider } from "@/contexts/ProviderContext";
 import { getProfile, saveProfile, type LearningProfile, type LearningGoal } from "@/lib/profile";
@@ -339,6 +340,10 @@ export default function SettingsPage() {
             <h3 className="mb-3 font-semibold text-ink">Cỡ chữ</h3>
             <FontSizeToggle />
           </div>
+          <div>
+            <h3 className="mb-3 font-semibold text-ink">Mèo Cam</h3>
+            <PetToggle />
+          </div>
         </div>
       )}
     </main>
@@ -562,6 +567,29 @@ function FontSizeToggle() {
         ))}
       </div>
       <p className="text-sm text-muted">Áp dụng cho cả ứng dụng trên trình duyệt này.</p>
+    </div>
+  );
+}
+
+function PetToggle() {
+  const [on, setOn] = useState(() => typeof window === "undefined" || isPetOn());
+
+  function choose(value: boolean) {
+    setOn(value);
+    setPetOn(value);
+  }
+
+  return (
+    <div className="space-y-2">
+      <div className="flex gap-2">
+        {[true, false].map((value) => (
+          <button key={String(value)} type="button" onClick={() => choose(value)}
+            aria-pressed={on === value} className={`chip ${on === value ? "chip-on" : ""}`}>
+            {value ? "Bật" : "Tắt"}
+          </button>
+        ))}
+      </div>
+      <p className="text-sm text-muted">Chú mèo đi dạo ở cuối màn hình, vui khi bạn học xong và tự tránh đi khi bạn làm bài hay gõ chữ.</p>
     </div>
   );
 }

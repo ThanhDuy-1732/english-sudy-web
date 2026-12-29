@@ -13,6 +13,7 @@ import AutoSync from "@/components/AutoSync";
 import StudyReminder from "@/components/StudyReminder";
 import DataRetention from "@/components/DataRetention";
 import UsageTracker from "@/components/UsageTracker";
+import PetCat from "@/components/PetCat";
 import { WordJobStripConnected } from "@/components/WordJobStrip";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
 import "./globals.css";
@@ -76,6 +77,7 @@ export default function RootLayout({
                 <AppNavigation />
                 <div className="app-content min-w-0 flex-1"><WordJobStripConnected /><AutoSync /><StudyReminder /><BackupReminder />{children}<ServiceWorkerRegistration /></div>
               </div>
+              <PetCat />
               <FirebaseInitializer />
               <DataRetention />
               <UsageTracker />
