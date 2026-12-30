@@ -55,10 +55,12 @@ afterEach(() => {
 
 test("dịch trước sắc thái lịch sự, bấm nút để xem đủ ba thẻ", async () => {
   const polite = { ...TRANSLATION, results: [TRANSLATION.results[1]] };
-  global.fetch = jest
-    .fn()
-    .mockResolvedValueOnce({ ok: true, status: 200, json: async () => polite })
-    .mockResolvedValueOnce({ ok: true, status: 200, json: async () => TRANSLATION }) as unknown as typeof fetch;
+  // Answers by request, not by order: on a slow machine the word suggestions fetch their list in between.
+  global.fetch = jest.fn(async (url: string, init?: RequestInit) => {
+    if (url !== "/api/translate") return { ok: false, status: 404, json: async () => ({}) };
+    return { ok: true, status: 200, json: async () => (JSON.parse(init!.body as string).tone ? polite : TRANSLATION) };
+  }) as unknown as typeof fetch;
+  const translateCalls = () => (global.fetch as jest.Mock).mock.calls.filter(([url]) => url === "/api/translate");
   localStorage.setItem("translatePair", JSON.stringify({ from: "vi", to: "zh" }));
 
   render(<TranslatePage />);
@@ -69,13 +71,13 @@ test("dịch trước sắc thái lịch sự, bấm nút để xem đủ ba th�
   expect(screen.getByText("您好，我想订两个人的位子。")).toHaveAttribute("lang", "zh-CN");
   expect(screen.queryByText("Thân mật")).not.toBeInTheDocument();
   expect(screen.queryByText("Đã nhận:")).not.toBeInTheDocument();
-  const first = JSON.parse((global.fetch as jest.Mock).mock.calls[0][1].body as string);
+  const first = JSON.parse(translateCalls()[0][1].body as string);
   expect(first).toEqual({ text: "Xin chào, tôi muốn đặt bàn cho 2 người", from: "vi", to: "zh", tone: "polite" });
 
   fireEvent.click(screen.getByRole("button", { name: /Xem thêm sắc thái/ }));
   expect(await screen.findByText("Thân mật")).toBeInTheDocument();
   expect(screen.getByText("Trang trọng")).toBeInTheDocument();
-  const second = JSON.parse((global.fetch as jest.Mock).mock.calls[1][1].body as string);
+  const second = JSON.parse(translateCalls()[1][1].body as string);
   expect(second).toEqual({ text: "Xin chào, tôi muốn đặt bàn cho 2 người", from: "vi", to: "zh" });
   expect(screen.queryByRole("button", { name: /Xem thêm sắc thái/ })).not.toBeInTheDocument();
 });

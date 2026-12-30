@@ -5,7 +5,6 @@ import ServiceWorkerRegistration from "@/components/ServiceWorkerRegistration";
 import { ProviderContextProvider } from "@/contexts/ProviderContext";
 import { WordJobProvider } from "@/contexts/WordJobContext";
 import { TimerContextProvider } from "@/contexts/TimerContext";
-import { FirebaseInitializer } from "@/components/FirebaseInitializer";
 import AnalyticsGate from "@/components/AnalyticsGate";
 import AppNavigation from "@/components/AppNavigation";
 import BackupReminder from "@/components/BackupReminder";
@@ -78,7 +77,6 @@ export default function RootLayout({
                 <div className="app-content min-w-0 flex-1"><WordJobStripConnected /><AutoSync /><StudyReminder /><BackupReminder />{children}<ServiceWorkerRegistration /></div>
               </div>
               <PetCat />
-              <FirebaseInitializer />
               <DataRetention />
               <UsageTracker />
             </TimerContextProvider>

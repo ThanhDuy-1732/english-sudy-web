@@ -13,8 +13,8 @@ function pickVoice(gender: "male" | "female"): SpeechSynthesisVoice | null {
   return (
     voices.find((v) =>
       gender === "male"
-        ? /male|david|alex|google uk english male/i.test(v.name)
-        : /female|zira|samantha|google us english/i.test(v.name)
+        ? /\b(male|david|alex|daniel)\b/i.test(v.name)
+        : /\bfemale\b|zira|samantha|google us english/i.test(v.name)
     ) ?? voices[0] ?? null
   );
 }

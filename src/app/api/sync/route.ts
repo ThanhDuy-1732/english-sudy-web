@@ -5,6 +5,7 @@ import { clientKey, countAttempt } from "@/lib/unlock-limit";
 
 const MAX_TABLE_BYTES = 200 * 1024 * 1024; // Neon's free plan holds 1 GB per project; sync_copies lives in the "userdata" database (see db.ts)
 const KEEP_DAYS = 7;
+const KEEP_SAVED_DAYS = 3; // kept however old they are, so a long break leaves something to go back to
 
 const isVersion = (value: unknown): value is number => Number.isInteger(value) && (value as number) >= 0 && (value as number) < 2 ** 31 - 1;
 const fail = (error: string, status: number, headers?: HeadersInit) => NextResponse.json({ error }, { status, headers });
@@ -52,8 +53,9 @@ export async function POST(req: NextRequest) {
       WHERE (SELECT coalesce(max(version), 0) FROM sync_copies WHERE id = ${id}) = ${base}::int
       ON CONFLICT DO NOTHING RETURNING version`) as { version: number }[];
     if (!saved) return fail("Máy khác vừa đồng bộ.", 409);
-    // Keep the newest copy of each of the last days, to recover from a bad merge.
-    await sql`DELETE FROM sync_copies old WHERE id = ${id} AND version < ${saved.version} AND (at < now() - make_interval(days => ${KEEP_DAYS})
+    // To recover from a bad merge, keep the newest copy of each day: every day in the last KEEP_DAYS, and always the last KEEP_SAVED_DAYS days with a save.
+    await sql`DELETE FROM sync_copies old WHERE id = ${id} AND version < ${saved.version} AND ((at < now() - make_interval(days => ${KEEP_DAYS})
+        AND (SELECT count(DISTINCT newer.at::date) FROM sync_copies newer WHERE newer.id = old.id AND newer.at::date > old.at::date) >= ${KEEP_SAVED_DAYS})
       OR EXISTS (SELECT 1 FROM sync_copies newer WHERE newer.id = old.id AND newer.version > old.version AND newer.at::date = old.at::date))`.catch(
       (err: unknown) => console.error("sync cleanup failed", err)
     );

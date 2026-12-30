@@ -10,6 +10,9 @@ const config: Config = {
     "^@/(.*)$": "<rootDir>/src/$1",
   },
   clearMocks: true,
+  // Git worktrees in here hold a second copy of the app (and of React).
+  modulePathIgnorePatterns: ["<rootDir>/.claude/"],
+  testPathIgnorePatterns: ["/node_modules/", "<rootDir>/.claude/"],
 };
 
 export default createJestConfig(config);

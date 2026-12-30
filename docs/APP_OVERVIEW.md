@@ -30,7 +30,7 @@ Năng lực hiện có:
 
 ## 2. Tech stack
 
-Next.js 15 App Router · React 19 · TypeScript · Tailwind · Jest + Testing Library · `localStorage` (nguồn chính) + IndexedDB (audio) + file JSON (backup) · Firebase **chỉ hosting** · PWA (`public/sw.js`) · AI: OpenCode Go, Gemini, Groq (+ Whisper STT), OpenRouter, Cohere với fallback chain.
+Next.js 15 App Router · React 19 · TypeScript · Tailwind · Jest + Testing Library · `localStorage` (nguồn chính) + IndexedDB (audio) + file JSON (backup) · Vercel (hosting) · PWA (`public/sw.js`) · AI: OpenCode Go, Gemini, Groq (+ Whisper STT), OpenRouter, Cohere với fallback chain.
 
 ---
 
@@ -186,4 +186,4 @@ npm run build
 npm run lint
 ```
 
-Env: ít nhất một `*_API_KEY` của provider; `GROQ_API_KEY` (+ `GROQ_WHISPER_MODEL`) cho STT; tuỳ chọn `GRADING_PROVIDER`, `ADMIN_SECRET`; đặc biệt `OPENCODE_API_KEY` cho provider mặc định. Deploy: `npm run build && firebase deploy`.
+Env: ít nhất một `*_API_KEY` của provider; `GROQ_API_KEY` (+ `GROQ_WHISPER_MODEL`) cho STT; tuỳ chọn `GRADING_PROVIDER`, `ADMIN_SECRET`; đặc biệt `OPENCODE_API_KEY` cho provider mặc định. Deploy: push lên `main`, Vercel tự build.

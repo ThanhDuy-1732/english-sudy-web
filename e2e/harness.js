@@ -45,10 +45,10 @@ async function newPage(browser, { theme = "dark", seed = {}, intercept, viewport
   if (init) await init(page);
   page.__errors = [];
   page.__hydration = [];
-  // Firebase/Google (third party) and the sync backend can be unreachable on CI or offline machines. The SDK reports that as
+  // Google (third party) and the sync backend can be unreachable on CI or offline machines. The SDK reports that as
   // "TypeError: Failed to fetch", which is not an app bug as long as the page keeps working.
   let lastExternalFail = 0;
-  page.on("requestfailed", (r) => { if (/googleapis|google-analytics|googletagmanager|firebase|:54331/.test(r.url())) lastExternalFail = Date.now(); });
+  page.on("requestfailed", (r) => { if (/google-analytics|googletagmanager|:54331/.test(r.url())) lastExternalFail = Date.now(); });
   const externalNoise = (text) => /Failed to fetch/.test(text) && Date.now() - lastExternalFail < 15000;
   page.on("pageerror", (e) => {
     if (externalNoise(String(e.message))) return;

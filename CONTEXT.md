@@ -6,7 +6,7 @@ Quick reference for Claude. Do not repeat what's already in CLAUDE.md.
 
 ## Tech Stack
 
-Next.js 15 App Router · React 19 · TypeScript · Tailwind CSS · Jest (jsdom) · localStorage + JSON backup · Firebase (hosting only) · PWA (service worker in `public/sw.js`)
+Next.js 15 App Router · React 19 · TypeScript · Tailwind CSS · Jest (jsdom) · localStorage + JSON backup · Vercel (hosting) · PWA (service worker in `public/sw.js`)
 
 ---
 
@@ -109,7 +109,7 @@ Mọi route gọi AI đều đi qua `callTask` (task router, có metrics) — k�
 
 **SEO:** `src/app/robots.ts`, `sitemap.ts` (origin từ `src/lib/site-url.ts`); title từng trang nằm ở `layout.tsx` của mỗi thư mục route, theo template `%s · ThankZ English`. Cặp dịch mặc định: nguồn `auto` → `en`.
 
-**Security headers** (`next.config.mjs`, mọi đường dẫn): CSP (`default-src 'self'`; script thêm `'unsafe-inline'` cho theme script/Next bootstrap, `'unsafe-eval'` chỉ ở dev, googletagmanager; connect tới `*.googleapis.com`, `*.google-analytics.com`, `*.analytics.google.com` cho Google/Firebase Analytics; `media-src blob:` cho ghi âm; `frame-ancestors 'none'`), `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options: DENY`, `Permissions-Policy` (chỉ `microphone=(self)`), HSTS. Thêm domain mới phía client thì phải thêm vào CSP.
+**Security headers** (`next.config.mjs`, mọi đường dẫn): CSP (`default-src 'self'`; script thêm `'unsafe-inline'` cho theme script/Next bootstrap, `'unsafe-eval'` chỉ ở dev, googletagmanager; connect tới `*.google-analytics.com`, `*.analytics.google.com` cho Google Analytics; `media-src blob:` cho ghi âm; `frame-ancestors 'none'`), `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options: DENY`, `Permissions-Policy` (chỉ `microphone=(self)`), HSTS. Thêm domain mới phía client thì phải thêm vào CSP.
 `GRADING_PROVIDER` env var pins a specific provider for band scoring (stability). `GROQ_API_KEY` + `GROQ_WHISPER_MODEL` env vars for STT.
 
 ---
@@ -513,10 +513,10 @@ Không dùng Supabase hay backend nào. Toàn bộ dữ liệu nằm trong local
 
 ## Device sync (`src/lib/sync.ts`, `src/app/api/sync/route.ts`)
 
-Không cần tài khoản. "Bật đồng bộ" tạo `syncCode` (16 byte ngẫu nhiên, hex); máy khác nhập mã (bỏ qua gạch, hoa/thường). id gửi server = sha256("id:"+mã), khoá AES-GCM = sha256("key:"+mã) → server không đọc được dữ liệu lẫn mã. Dữ liệu = file sao lưu chỉ gồm `SYNC_KEYS` (từ, ngân hàng từ, chủ đề, ngữ pháp, sổ lỗi, phiên học, thời gian học trừ hôm nay, thử thách ngày, đề thi, bài nói không kèm `audioId`, bài viết, hồ sơ, ngôn ngữ, tiến độ lộ trình `grammarRoadmap`, `sentenceCards`, `lookupHistory`, `deletedItems`…), gzip rồi mã hoá. Bảng Neon `sync_copies` (DB của vai `userdata`, xem `db.ts`) `(id, version, data, at)`; giữ bản mới nhất mỗi ngày trong 7 ngày.
+Không cần tài khoản. "Bật đồng bộ" tạo `syncCode` (16 byte ngẫu nhiên, hex); máy khác nhập mã (bỏ qua gạch, hoa/thường). id gửi server = sha256("id:"+mã), khoá AES-GCM = sha256("key:"+mã) → server không đọc được dữ liệu lẫn mã. Dữ liệu = file sao lưu chỉ gồm `SYNC_KEYS` (từ, ngân hàng từ, chủ đề, ngữ pháp, sổ lỗi, phiên học, thời gian học trừ hôm nay, thử thách ngày, đề thi, bài nói không kèm `audioId`, bài viết, hồ sơ, ngôn ngữ, tiến độ lộ trình `grammarRoadmap`, `sentenceCards`, `lookupHistory`, `deletedItems`…), gzip rồi mã hoá. Bảng Neon `sync_copies` (DB của vai `userdata`, xem `db.ts`) `(id, version, data, at)`; giữ bản mới nhất mỗi ngày trong 7 ngày, và luôn giữ 3 ngày có lưu gần nhất dù đã cũ hơn.
 - `syncNow()` (một lượt chạy chung): kéo bản mới (gửi `have` khi máy không đổi để khỏi tải lại) → giải mã → `mergeData(…, {sync:true})` → đẩy nếu dữ liệu đổi (hash so với `syncState`) hoặc server cũ hơn; 409 → làm lại (tối đa 4 lần). Ghi máy lỗi (bộ nhớ đầy) hoặc bản server hỏng → dừng, không đẩy. Mọi lỗi chỉ ghi `syncState.error`, dữ liệu máy không đổi. Trả `true` khi có dữ liệu từ máy khác.
 - `enableSync`, `joinSync(code)`, `disableSync` (chỉ xoá mã trên máy), `syncHistory()` / `oldCopy(version)` (tải bản cũ thành file sao lưu).
-- UI: `SyncPanel` đầu tab Dữ liệu; `AutoSync` trong layout đồng bộ 3 s sau khi mở, mỗi 3 phút và khi ẩn/hiện app, có dữ liệu mới thì hiện banner "Tải lại". `BackupReminder` ẩn khi đồng bộ đang bật và không lỗi.
+- UI: `SyncPanel` đầu tab Dữ liệu; `AutoSync` trong layout đồng bộ 3 s sau khi mở, mỗi 15 phút (bỏ qua khi tab ẩn) và khi ẩn/hiện app, có dữ liệu mới thì hiện banner "Tải lại". `BackupReminder` ẩn khi đồng bộ đang bật và không lỗi.
 - Giới hạn: ôn cùng một từ trên hai máy offline thì giữ bản mới hơn; phút học hôm nay sang hôm sau mới đồng bộ; bản ghi âm không đồng bộ; mất mã và mất hết máy thì không lấy lại được; chưa có nút xoá dữ liệu trên server.
 - `exam_items`: đề sinh ra chỉ lưu local trong `examBank`; không còn kho đề dùng chung trên server.
 
@@ -535,7 +535,7 @@ Không cần server. `studyNudge(reminderTime, now?)` trả `{ dueWords, dueSent
 1. **API keys are server-side only.** Never import `src/lib/providers/` or `src/lib/gemini.ts` from client components. Only API routes (`src/app/api/*/route.ts`) call them.
 2. **`src/lib/gemini.ts`** is a legacy thin wrapper still used by some tests; new routes use `src/lib/providers/`.
 3. **No auth / no user accounts.** Learning data lives in localStorage (Neon chỉ chứa event giám sát ẩn danh cho `/admin`); backup/chuyển máy bằng file JSON (Settings → Dữ liệu).
-4. **Firebase is hosting only.** No Firebase Firestore/Auth/Functions used. Config in `firebase.json` and `.firebaserc`.
+4. **Hosting is Vercel.** Pushing `main` deploys production. GitHub Actions (`.github/workflows/ci.yml`) runs lint, Jest and build on every PR and push to `main`; e2e is not in CI.
 5. **PWA**: production-only service worker `public/sw.js`, manifest `src/app/manifest.ts`. Core offline assets are mandatory; all static learning pages (incl. `/translate`, `/translate/conversation`, `/translate/phrases`) and built-in dynamic tasks are best-effort precached, so an optional route outage does not prevent installation. Navigations are network-first (5s timeout applies to time-to-headers only) and are answered immediately; the page HTML and its JS/CSS are cached afterwards via `event.waitUntil`, so caching never delays a navigation. JS/CSS/icons are cache-first. HTML is cached by pathname + search; RSC/Flight responses are never mixed with HTML, and successful Next Link/RSC requests warm the separate full-document cache. Next 14 falls back to document navigation if Flight fails offline. Visited pages cache their JS/CSS too (in the background). Asset downloads are deduplicated; retain the previous cache for older tabs. AI/API requests are not cached; offline supports saved vocab review, static grammar, cached exam questions, local history and writing drafts. See `docs/pwa.md`.
 
 ---
@@ -564,7 +564,6 @@ Không cần server. `studyNudge(reminderTime, now?)` trả `{ dueWords, dueSent
 | `PetCat` · `PetCatArt` | Mèo Cam, mount trong `layout.tsx`: hình SVG ở `PetCatArt`, chuyển động CSS `.pet-*` trong `globals.css`. Chạy khắp màn hình (`pickSpot`: ưu tiên ngồi trên mép `.panel`/`.postcard`/`.rounded-3xl`, chỉ nghỉ ở chỗ `isFree` = không đè nút hay chữ; cuộn trang làm mèo đè nút/chữ thì tự tránh). Lúc rảnh: ngồi, liếm lông, vờn len, vươn vai, lăn; đuổi bướm. Ngủ khi hôm nay chưa có phiên học (`petStatus`); chạm thì nói một câu (`petLine`); kéo để nhấc sang chỗ khác; nhảy mừng 5 s khi nghe sự kiện `study-finished` (do `finishSession` phát). Ẩn khi đang gõ và ở trang đang làm bài (`isBusyPath` trong `lib/pet.ts`: thêm trang làm bài mới thì thêm vào đây), ở đó chỉ hiện để mừng. Reduced motion: ngồi yên. Bật/tắt ở Cài đặt → Hồ sơ, key `petOff` (`"1"` = tắt; không đồng bộ giữa các máy) |
 | `StreakCalendar` | 26-week calendar heatmap |
 | `VoiceSettingsTab` | Voice picker + sliders |
-| `FirebaseInitializer` | Initializes Firebase analytics in the browser when config is available; skipped when `NEXT_PUBLIC_GA_ID` is set (both are GA4, visits would count twice) |
 | `AnalyticsGate` | Bọc `<GoogleAnalytics>` trong layout (chỉ production + có `NEXT_PUBLIC_GA_ID`); không render ở `/admin` và đặt cờ `ga-disable-<id>` để gtag đã tải cũng không gửi ở `/admin`; gửi `page_view` mỗi lần chuyển trang trong app (trang đầu do GA tự gửi, `page_location` bỏ query string). Phải tắt "Page changes based on browser history events" trong Enhanced Measurement, nếu không có thể đếm đôi |
 | `ProviderBadge` | Shows current AI provider name |
 | `HeaderTimer` | Sidebar/top-bar timer: shows today's study time or countdown; click to pause/resume; ＋ button opens SetCountdownModal; TimeUpModal shown when countdown ends |

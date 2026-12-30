@@ -12,16 +12,25 @@ beforeEach(() => {
 });
 afterEach(() => jest.useRealTimers());
 
-test("syncs shortly after opening, every few minutes, and when the app is hidden or shown", async () => {
+test("syncs shortly after opening, every 15 minutes, and when the app is hidden or shown", async () => {
   render(<AutoSync />);
   expect(sync).not.toHaveBeenCalled();
   await act(async () => jest.advanceTimersByTime(3000));
   expect(sync).toHaveBeenCalledTimes(1);
-  await act(async () => jest.advanceTimersByTime(3 * 60_000));
+  await act(async () => jest.advanceTimersByTime(15 * 60_000));
   expect(sync).toHaveBeenCalledTimes(2);
   fireEvent(document, new Event("visibilitychange"));
   await flush();
   expect(sync).toHaveBeenCalledTimes(3);
+});
+
+test("a hidden tab does not keep syncing on the timer", async () => {
+  const hidden = jest.spyOn(document, "hidden", "get").mockReturnValue(true);
+  render(<AutoSync />);
+  await act(async () => jest.advanceTimersByTime(3000));
+  await act(async () => jest.advanceTimersByTime(60 * 60_000));
+  expect(sync).toHaveBeenCalledTimes(1);
+  hidden.mockRestore();
 });
 
 test("offers a reload when another device's changes arrived", async () => {

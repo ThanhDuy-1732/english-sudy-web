@@ -6,6 +6,7 @@ jest.mock("@/lib/speech/speaking-storage", () => ({ saveSpeaking: jest.fn() }));
 
 beforeEach(() => {
   localStorage.clear();
+  Element.prototype.scrollIntoView = jest.fn(); // jsdom has none
   global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ reply: "好的，请稍等。", reading: "Hǎo de, qǐng shāo děng.", correction: null, goalAchieved: false, suggestedReplies: [] }) });
 });
 
