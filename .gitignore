@@ -22,10 +22,6 @@ yarn-error.log*
 .env
 .env*.local
 
-# firebase
-.firebase/
-firebase-debug.log
-
 # vercel
 .vercel
 

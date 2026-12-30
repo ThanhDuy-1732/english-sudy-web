@@ -3,11 +3,11 @@
 import { useEffect, useState } from "react";
 import { syncNow } from "@/lib/sync";
 
-const EVERY_MS = 3 * 60_000;
+const EVERY_MS = 15 * 60_000; // longer than the 5 minutes after which the database goes to sleep
 
 /**
- * Syncs in the background when sync is on (syncNow does nothing otherwise): shortly after opening, every few minutes,
- * and whenever the app is hidden or shown, so the other device gets the latest. Failures stay quiet here: Settings
+ * Syncs in the background when sync is on (syncNow does nothing otherwise): shortly after opening, every 15 minutes
+ * while visible, and whenever the app is hidden or shown, so the other device gets the latest. Failures stay quiet here: Settings
  * shows the last error and the next run tries again.
  */
 export default function AutoSync() {
@@ -16,7 +16,9 @@ export default function AutoSync() {
   useEffect(() => {
     const run = () => syncNow().then((changed) => changed && setArrived(true), () => {});
     const first = window.setTimeout(run, 3000);
-    const timer = window.setInterval(run, EVERY_MS);
+    const timer = window.setInterval(() => {
+      if (!document.hidden) run();
+    }, EVERY_MS);
     document.addEventListener("visibilitychange", run);
     return () => {
       window.clearTimeout(first);

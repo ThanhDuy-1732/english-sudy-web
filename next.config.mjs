@@ -6,7 +6,7 @@ const pwaVersion =
 
 const isDev = process.env.NODE_ENV !== "production";
 
-// The browser only talks to this site and to Firebase Analytics; AI providers are called from API routes.
+// The browser only talks to this site and to Google Analytics and Datamuse; AI providers are called from API routes.
 // 'unsafe-inline' scripts: the theme script in <head> and Next's inline bootstrap; 'unsafe-eval' only for dev refresh.
 // ponytail: nonce-based script-src would drop 'unsafe-inline' but needs middleware on every page.
 const csp = [
@@ -16,7 +16,7 @@ const csp = [
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
   "media-src 'self' blob:",
-  "connect-src 'self' https://api.datamuse.com https://*.googleapis.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com",
+  "connect-src 'self' https://api.datamuse.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com",
   "worker-src 'self'",
   "manifest-src 'self'",
   "object-src 'none'",
