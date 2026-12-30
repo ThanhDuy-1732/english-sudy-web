@@ -52,6 +52,57 @@ test("strolls when today's studying is done, sleeps when it isn't", () => {
   finishSession(startSession("review"));
   render(<PetCat />);
   act(() => jest.advanceTimersByTime(1600));
-  expect(["sit", "lick", "walk"]).toContain(cat()!.dataset.pose);
+  expect(["sit", "lick", "yarn", "stretch", "roll"]).toContain(cat()!.dataset.pose);
   random.mockRestore();
+});
+
+/** jsdom has no layout: an 800×600 track with the cat at its top left, and `under` as what lies below any point. */
+function layout(under: Element[]) {
+  jest.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+    return this.classList.contains("pet-track") ? new DOMRect(0, 0, 864, 656) : new DOMRect(0, 0, 64, 56);
+  });
+  document.elementsFromPoint = () => under;
+}
+
+describe("with a layout", () => {
+  beforeAll(() => {
+    if (!("DOMRect" in window)) {
+      Object.assign(window, { DOMRect: class { constructor(public left: number, public top: number, public width: number, public height: number) {}
+        get right() { return this.left + this.width; } get bottom() { return this.top + this.height; } } });
+    }
+  });
+  afterEach(() => {
+    jest.restoreAllMocks();
+    delete (document as Partial<Document>).elementsFromPoint;
+  });
+
+  test("gets off a button it covers, even when sleepy", () => {
+    jest.spyOn(Math, "random").mockReturnValue(0.9);
+    layout([document.createElement("button")]);
+    render(<PetCat />);
+    act(() => jest.advanceTimersByTime(1300));
+    expect(cat()).toHaveAttribute("data-pose", "walk");
+  });
+
+  test("sleeps on where it covers nothing", () => {
+    jest.spyOn(Math, "random").mockReturnValue(0.9);
+    layout([document.createElement("div")]);
+    render(<PetCat />);
+    act(() => jest.advanceTimersByTime(1300));
+    expect(cat()).toHaveAttribute("data-pose", "sleep");
+  });
+
+  test("can be carried and stays where it is put down; that is not a touch", () => {
+    layout([]);
+    render(<PetCat />);
+    const drag = (type: string, clientX: number, clientY: number) =>
+      fireEvent(cat()!, new MouseEvent(type, { bubbles: true, clientX, clientY, buttons: type === "pointerup" ? 0 : 1 }));
+    drag("pointerdown", 10, 10);
+    drag("pointermove", 410, 310);
+    expect(cat()).toHaveAttribute("data-pose", "held");
+    drag("pointerup", 410, 310);
+    fireEvent.click(cat()!);
+    expect(cat()).toHaveAttribute("data-pose", "sit");
+    expect(cat()!.closest<HTMLElement>(".pet-runner")!.style.transform).toBe("translate(50%, 50%)");
+  });
 });

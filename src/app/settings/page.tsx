@@ -589,7 +589,7 @@ function PetToggle() {
           </button>
         ))}
       </div>
-      <p className="text-sm text-muted">Chú mèo đi dạo ở cuối màn hình, vui khi bạn học xong và tự tránh đi khi bạn làm bài hay gõ chữ.</p>
+      <p className="text-sm text-muted">Chú mèo chạy chơi khắp màn hình, vui khi bạn học xong và tự tránh đi khi bạn làm bài hay gõ chữ. Chạm để chơi, kéo để nhấc mèo sang chỗ khác.</p>
     </div>
   );
 }

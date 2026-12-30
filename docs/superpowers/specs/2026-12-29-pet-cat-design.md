@@ -22,3 +22,8 @@ Tạo cảm xúc vui, làm người học muốn mở app hơn. Mèo phản ứn
 1. `src/lib/pet.ts` + test: bật/tắt, `petStatus`, `petLine`, `isBusyPath`; `finishSession` phát sự kiện `study-finished`.
 2. `src/components/PetCat.tsx` + test, CSS trong `globals.css`, gắn vào `layout.tsx`, công tắc trong Cài đặt.
 3. Test, lint, build, xem thử điện thoại/máy tính, sáng/tối. Cập nhật `CONTEXT.md`.
+
+## Cập nhật 2026-12-30: chạy khắp màn hình
+- Mèo đi khắp vùng nội dung thay vì chỉ mép dưới; thích ngồi trên mép các khung. Thay cho luật "nghỉ gần hai mép": chỉ nghỉ ở chỗ không đè nút hay chữ, và tự tránh khi cuộn trang làm nó đè lên.
+- Thêm: chạy nhanh, đuổi bướm, vờn len, vươn vai, lăn ngửa; kéo để nhấc mèo sang chỗ khác.
+- Giữ nguyên: ẩn khi làm bài/gõ chữ, giảm chuyển động, công tắc.

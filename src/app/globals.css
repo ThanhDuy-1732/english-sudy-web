@@ -279,13 +279,14 @@
 }
 
 /*
- * Mèo Cam (components/PetCat.tsx). Only the cat takes touches; the strip it walks on never blocks the page.
- * The runner is the track minus one cat, so translateX(0–100%) keeps it inside.
+ * Mèo Cam (components/PetCat.tsx). Only the cat takes touches; the area it roams never blocks the page.
+ * The runners are the track minus one cat, so translate(0–100%, 0–100%) keeps it inside.
  */
 .pet-track {
   position: fixed;
   left: 0.75rem;
   right: 0.75rem;
+  top: calc(4rem + env(safe-area-inset-top)); /* below the phone top bar */
   bottom: calc(5.4rem + env(safe-area-inset-bottom)); /* on top of the phone tab bar */
   z-index: 20;
   pointer-events: none;
@@ -294,6 +295,7 @@
 @media (min-width: 1024px) {
   .pet-track {
     left: 15.75rem; /* sidebar 15rem */
+    top: 0.5rem;
     bottom: 0;
   }
 }
@@ -304,7 +306,8 @@ body:has(.pwa-status) .pet-track {
 }
 
 .pet-runner {
-  width: calc(100% - 4rem);
+  position: absolute;
+  inset: 0 4rem 3.5rem 0;
   transition: transform 0s linear;
 }
 
@@ -321,19 +324,21 @@ body:has(.pwa-status) .pet-track {
   height: 100%;
   border-radius: 1rem;
   pointer-events: auto;
-  touch-action: manipulation;
+  touch-action: none; /* a drag carries the cat */
+  -webkit-touch-callout: none;
+  user-select: none;
 }
 
-.pet-cat svg {
+.pet-cat > svg:not(.pet-yarn) {
+  display: block;
   width: 100%;
   height: 100%;
   overflow: visible;
 }
 
-/* Sits over the cat (left-0) or ends at the cat's right edge (right-0), so it never leaves the screen. */
+/* Above or below the cat; starts at its left edge (left-0) or ends at its right edge (right-0), so it never leaves the screen. */
 .pet-says {
   position: absolute;
-  bottom: calc(100% + 0.5rem);
   width: max-content;
   max-width: 13rem;
   border: 1px solid rgb(var(--rule));
@@ -363,6 +368,21 @@ body:has(.pwa-status) .pet-track {
 .pet-cat[data-pose="lick"] .pet-head { transform-box: view-box; animation: pet-nod 0.7s ease-in-out infinite alternate; }
 .pet-cat[data-pose="jump"] svg { animation: pet-jump 0.55s ease-out 3; }
 
+.pet-cat[data-pose="run"] :is(.pet-leg-a, .pet-leg-b) { animation-duration: 0.14s; }
+.pet-cat[data-pose="run"] .pet-long { animation: pet-gallop 0.28s ease-in-out infinite alternate; }
+.pet-cat[data-pose="stretch"] .pet-long { transform-origin: 20px 50px; animation: pet-stretch 2.4s ease-in-out infinite; }
+.pet-cat[data-pose="stretch"] :is(.pet-leg-a, .pet-leg-b) { animation: none; }
+.pet-cat[data-pose="yarn"] .pet-paw { animation: pet-bat 0.45s ease-in-out infinite alternate; }
+.pet-cat[data-pose="held"] > svg { transform-origin: 50% 0; animation: pet-dangle 0.5s ease-in-out infinite alternate; }
+.pet-cat[data-pose="held"] { cursor: grabbing; }
+.pet-wiggle { transform-box: fill-box; transform-origin: 50% 100%; animation: pet-rock 0.7s ease-in-out infinite alternate; }
+.pet-kick-a, .pet-kick-b { transform-box: fill-box; transform-origin: 50% 100%; animation: pet-step 0.35s ease-in-out infinite alternate; }
+.pet-kick-b { animation-direction: alternate-reverse; }
+.pet-yarn { position: absolute; bottom: 0; right: -0.6rem; width: 1.15rem; height: 1.15rem; animation: pet-yarn 0.9s ease-in-out infinite alternate; }
+.pet-prey { width: 1.5rem; margin: 0.25rem 0 0 1.25rem; transition: opacity 0.4s; }
+.pet-butterfly { animation: pet-flutter 0.6s ease-in-out infinite alternate; }
+.pet-wings { transform-box: fill-box; transform-origin: center; animation: pet-flap 0.12s linear infinite alternate; }
+
 .pet-hearts, .pet-zzz { position: absolute; inset: 0; font-style: normal; }
 .pet-hearts i { position: absolute; top: 0; left: 20%; font-style: normal; color: rgb(var(--margin)); opacity: 0; animation: pet-float 1.4s ease-out 2; }
 .pet-hearts i:nth-child(2) { left: 45%; animation-delay: 0.25s; }
@@ -376,6 +396,14 @@ body:has(.pwa-status) .pet-track {
 @keyframes pet-breathe { from { transform: scaleY(1); } to { transform: scaleY(1.05); } }
 @keyframes pet-lift { from { transform: translateY(-14px); } to { transform: translateY(-19px); } }
 @keyframes pet-nod { from { transform: translate(32px, 19px) rotate(4deg); } to { transform: translate(32px, 21px) rotate(8deg); } }
+@keyframes pet-gallop { from { transform: translateY(1px) rotate(3deg); } to { transform: translateY(-4px) rotate(-3deg); } }
+@keyframes pet-stretch { 0%, 100% { transform: none; } 40%, 70% { transform: translateY(2px) scaleX(1.14) rotate(8deg); } }
+@keyframes pet-bat { from { transform: translate(0, -2px); } to { transform: translate(9px, -7px); } }
+@keyframes pet-yarn { from { transform: translateX(0) rotate(0); } to { transform: translateX(9px) rotate(170deg); } }
+@keyframes pet-dangle { from { rotate: -7deg; scale: 0.96 1.1; } to { rotate: 7deg; scale: 0.96 1.1; } }
+@keyframes pet-rock { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
+@keyframes pet-flutter { from { transform: translateY(-8px); } to { transform: translateY(6px); } }
+@keyframes pet-flap { from { transform: scaleX(1); } to { transform: scaleX(0.35); } }
 @keyframes pet-jump { 0%, 100% { translate: 0 0; } 45% { translate: 0 -16px; } }
 @keyframes pet-float { 0% { transform: translateY(4px) scale(0.6); opacity: 0; } 25% { opacity: 1; } 100% { transform: translateY(-26px) scale(1.1); opacity: 0; } }
 
